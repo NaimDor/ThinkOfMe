@@ -6,5 +6,7 @@ To try the main flow:
 3. Open a wish shared by someone else and tap "I'm getting this". The wish's owner never sees who is buying what; others in the circle see it as taken.
 4. Add a birthday under Dates; reminders are sent before it.
 
+Invite codes: a user creates an invite in the app (Circles > create a circle > Invite) and shares the link (thinkofme.web.app/i/CODE) or its 8-character code with family or friends; entering it only joins that private circle so members see each other's wish lists. Codes are free, never sold, expire after 7 days and unlock no features or content.
+
 Account deletion: Settings > Delete account.
 Ads: small banner/native ads from Google AdMob, never full screen. Tracking permission is requested before personalised ads.
