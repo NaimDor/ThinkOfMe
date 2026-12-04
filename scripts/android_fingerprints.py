@@ -83,12 +83,17 @@ def play_signing_fingerprints(version_code: int) -> dict[str, str]:
     out = out.stdout + out.stderr
     found = {}
     for kind, label in (("SHA1", "SHA-1"), ("SHA256", "SHA-256")):
-        m = re.search(rf"Signer #1 certificate {label} digest:\s*([0-9a-fA-F]+)", out)
+        # "Signer #1 certificate SHA-1 digest: …", or on newer Play builds
+        # "V3.2 Hybrid Classical Signer: (…) certificate SHA-1 digest: …" next to a PQC signer,
+        # which Google sign-in doesn't use.
+        m = next((re.search(rf"certificate {label} digest:\s*([0-9a-fA-F]+)", line)
+                  for line in out.splitlines()
+                  if f"certificate {label} digest:" in line and "PQC" not in line), None)
         if m:
             found[kind] = m.group(1).lower()
     if len(found) != 2:
         raise SystemExit(f"::error::Couldn't read the APK certificate:\n{out[:1000]}")
-    owner = re.search(r"Signer #1 certificate DN:\s*(.*)", out)
+    owner = re.search(r"certificate DN:\s*(.*)", out)
     step(f"Play app signing certificate ({owner.group(1) if owner else '?'}), version {version_code}")
     return found
 
