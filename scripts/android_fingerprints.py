@@ -10,6 +10,7 @@ the sign-in sheet fails silently. This script:
 Environment: PLAY_SERVICE_ACCOUNT_JSON, SERVICE_ACCOUNT (Firebase deploy key JSON), PROJECT
 (Firebase project id), optional DRY_RUN=1 (only report).
 """
+import glob
 import json
 import os
 import re
@@ -74,15 +75,20 @@ def play_signing_fingerprints(version_code: int) -> dict[str, str]:
     with tempfile.NamedTemporaryFile(suffix=".apk", delete=False) as f:
         f.write(response.content)
         path = f.name
-    out = subprocess.run(["keytool", "-printcert", "-jarfile", path], capture_output=True, text=True).stdout
+    # Play's APKs carry only v2/v3 signatures (no JAR signature), so use apksigner, not keytool.
+    apksigner = sorted(glob.glob(os.path.join(os.environ.get("ANDROID_HOME", ""), "build-tools", "*", "apksigner")))
+    if not apksigner:
+        raise SystemExit("::error::apksigner not found (ANDROID_HOME/build-tools).")
+    out = subprocess.run([apksigner[-1], "verify", "--print-certs", path], capture_output=True, text=True)
+    out = out.stdout + out.stderr
     found = {}
-    for kind in ("SHA1", "SHA256"):
-        m = re.search(rf"{kind}:\s*([0-9A-F:]+)", out)
+    for kind, label in (("SHA1", "SHA-1"), ("SHA256", "SHA-256")):
+        m = re.search(rf"Signer #1 certificate {label} digest:\s*([0-9a-fA-F]+)", out)
         if m:
-            found[kind] = m.group(1).replace(":", "").lower()
+            found[kind] = m.group(1).lower()
     if len(found) != 2:
         raise SystemExit(f"::error::Couldn't read the APK certificate:\n{out[:1000]}")
-    owner = re.search(r"Owner:\s*(.*)", out)
+    owner = re.search(r"Signer #1 certificate DN:\s*(.*)", out)
     step(f"Play app signing certificate ({owner.group(1) if owner else '?'}), version {version_code}")
     return found
 
