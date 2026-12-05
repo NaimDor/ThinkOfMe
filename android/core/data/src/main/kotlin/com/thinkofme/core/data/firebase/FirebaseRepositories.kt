@@ -4,6 +4,8 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -92,14 +95,20 @@ class FirebaseSession @Inject constructor() {
 private fun DocumentSnapshot.strings(field: String): List<String> =
     (get(field) as? List<*>)?.filterIsInstance<String>() ?: emptyList()
 
+// Tolerant getters: Firestore's getString/getLong throw on a field of another type, which would
+// crash everyone who can see a malformed document. A wrong type reads as missing instead.
+private fun DocumentSnapshot.str(field: String): String? = get(field) as? String
+private fun DocumentSnapshot.long(field: String): Long? = (get(field) as? Number)?.toLong()
+private fun DocumentSnapshot.timestamp(field: String): Timestamp? = get(field) as? Timestamp
+
 internal fun DocumentSnapshot.toPerson(): Person {
     @Suppress("UNCHECKED_CAST")
     val about = get("aboutMe") as? Map<String, Any?> ?: emptyMap()
     return Person(
         id = id,
-        displayName = getString("displayName").orEmpty(),
-        photoUrl = getString("photoUrl"),
-        hueIndex = getLong("hue")?.toInt() ?: Math.floorMod(id.hashCode(), 8),
+        displayName = str("displayName").orEmpty(),
+        photoUrl = str("photoUrl"),
+        hueIndex = long("hue")?.toInt() ?: Math.floorMod(id.hashCode(), 8),
         aboutMe = AboutMe(
             clothingSize = about["clothingSize"] as? String,
             shoeSize = about["shoeSize"] as? String,
@@ -113,9 +122,9 @@ internal fun DocumentSnapshot.toPerson(): Person {
 
 internal fun DocumentSnapshot.toCircle() = Circle(
     id = id,
-    name = getString("name").orEmpty(),
-    kind = if (getString("kind") == "pair") CircleKind.PAIR else CircleKind.GROUP,
-    ownerId = getString("ownerId").orEmpty(),
+    name = str("name").orEmpty(),
+    kind = if (str("kind") == "pair") CircleKind.PAIR else CircleKind.GROUP,
+    ownerId = str("ownerId").orEmpty(),
     memberIds = strings("memberIds"),
     adminIds = strings("adminIds"),
 )
@@ -125,9 +134,9 @@ internal fun DocumentSnapshot.toWish(): Wish {
     val price = get("price") as? Map<String, Any?>
     return Wish(
         id = id,
-        ownerId = getString("ownerId").orEmpty(),
-        title = getString("title").orEmpty(),
-        note = getString("note"),
+        ownerId = str("ownerId").orEmpty(),
+        title = str("title").orEmpty(),
+        note = str("note"),
         urls = strings("urls"),
         imageUrls = strings("imageUrls"),
         price = price?.let { p ->
@@ -135,48 +144,59 @@ internal fun DocumentSnapshot.toWish(): Wish {
             val currency = p["currency"] as? String
             if (amount != null && currency != null) Money(amount, currency) else null
         },
-        store = getString("store"),
-        kind = if (getString("kind") == "idea") WishKind.IDEA else WishKind.PRODUCT,
-        priority = Priority.of(getLong("priority")?.toInt() ?: 2),
-        quantity = getLong("quantity")?.toInt() ?: 1,
-        status = when (getString("status")) {
+        store = str("store"),
+        kind = if (str("kind") == "idea") WishKind.IDEA else WishKind.PRODUCT,
+        priority = Priority.of(long("priority")?.toInt() ?: 2),
+        quantity = long("quantity")?.toInt() ?: 1,
+        status = when (str("status")) {
             "received" -> WishStatus.RECEIVED
             "archived" -> WishStatus.ARCHIVED
             else -> WishStatus.ACTIVE
         },
         visibleCircleIds = strings("visibleCircleIds"),
-        createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+        createdAtMillis = timestamp("createdAt")?.toDate()?.time ?: 0L,
     )
 }
 
 internal fun DocumentSnapshot.toClaim() = Claim(
-    wishId = getString("wishId").orEmpty(),
-    wishOwnerId = getString("wishOwnerId").orEmpty(),
-    claimerId = getString("claimerId").orEmpty(),
-    claimerName = getString("claimerName").orEmpty(),
-    status = if (getString("status") == "purchased") ClaimStatus.PURCHASED else ClaimStatus.RESERVED,
-    quantity = getLong("quantity")?.toInt() ?: 1,
+    wishId = str("wishId").orEmpty(),
+    wishOwnerId = str("wishOwnerId").orEmpty(),
+    claimerId = str("claimerId").orEmpty(),
+    claimerName = str("claimerName").orEmpty(),
+    status = if (str("status") == "purchased") ClaimStatus.PURCHASED else ClaimStatus.RESERVED,
+    quantity = long("quantity")?.toInt() ?: 1,
 )
 
 internal fun DocumentSnapshot.toOccasion() = Occasion(
     id = id,
-    ownerId = getString("ownerId").orEmpty(),
-    personId = getString("personId"),
-    kind = when (getString("kind")) {
+    ownerId = str("ownerId").orEmpty(),
+    personId = str("personId"),
+    kind = when (str("kind")) {
         "birthday" -> OccasionKind.BIRTHDAY
         "anniversary" -> OccasionKind.ANNIVERSARY
         "holiday" -> OccasionKind.HOLIDAY
         else -> OccasionKind.CUSTOM
     },
-    title = getString("title").orEmpty(),
-    month = getLong("month")?.toInt() ?: 1,
-    day = getLong("day")?.toInt() ?: 1,
-    year = getLong("year")?.toInt(),
-    yearly = getString("recurrence") != "once",
+    title = str("title").orEmpty(),
+    month = long("month")?.toInt() ?: 1,
+    day = long("day")?.toInt() ?: 1,
+    year = long("year")?.toInt(),
+    yearly = str("recurrence") != "once",
     visibleCircleIds = strings("visibleCircleIds"),
 )
 
-private fun Query.liveList(): Flow<List<DocumentSnapshot>> = snapshots().map { it.documents }
+/**
+ * Live query / document. A listener the server refuses (e.g. a wish that was just deleted or
+ * unshared, or a person who just left the circle) ends with an error; without this the error
+ * would reach the screen's coroutine and crash the app. It's reported to Crashlytics and the
+ * listener ends with an empty result instead.
+ */
+private fun Query.liveList(): Flow<List<DocumentSnapshot>> =
+    snapshots().map { it.documents }.catch { error -> Telemetry.nonFatal(error, "query"); emit(emptyList()) }
+
+private fun DocumentReference.liveDoc(): Flow<DocumentSnapshot?> =
+    snapshots().map<DocumentSnapshot, DocumentSnapshot?> { it }
+        .catch { error -> Telemetry.nonFatal(error, "document ${parent.id}"); emit(null) }
 
 // ---------- repositories ----------
 
@@ -205,13 +225,13 @@ class FirebaseProfileRepository @Inject constructor(private val session: Firebas
     private val users get() = firestore().collection("users")
 
     override fun me(): Flow<Person?> = session.whenSignedIn(null) { uid ->
-        users.document(uid).snapshots().map { if (it.exists()) it.toPerson() else null }
+        users.document(uid).liveDoc().map { if (it?.exists() == true) it.toPerson() else null }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun people(): Flow<Map<String, Person>> = session.whenSignedIn(emptyMap()) { uid ->
-        firestore().collection("connections").document(uid).snapshots()
-            .map { (it.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty() + uid }
+        firestore().collection("connections").document(uid).liveDoc()
+            .map { (it?.get("userIds") as? List<*>)?.filterIsInstance<String>().orEmpty() + uid }
             .flatMapLatest { ids ->
                 // Firestore `in` queries take up to 30 ids; chunk and merge.
                 val chunks = ids.distinct().chunked(30)
@@ -242,8 +262,8 @@ class FirebaseProfileRepository @Inject constructor(private val session: Firebas
     }
 
     override fun holidayChoices(): Flow<Set<String>?> = session.whenSignedIn(null) { uid ->
-        users.document(uid).collection("private").document("settings").snapshots()
-            .map { doc -> (doc.get("holidays") as? List<*>)?.filterIsInstance<String>()?.toSet() }
+        users.document(uid).collection("private").document("settings").liveDoc()
+            .map { doc -> (doc?.get("holidays") as? List<*>)?.filterIsInstance<String>()?.toSet() }
     }
 
     override suspend fun setHolidays(ids: Set<String>) {
@@ -253,7 +273,7 @@ class FirebaseProfileRepository @Inject constructor(private val session: Firebas
     }
 
     override fun remindersEnabled(): Flow<Boolean> = session.whenSignedIn(true) { uid ->
-        users.document(uid).collection("private").document("settings").snapshots().map { it.getBoolean("notifications.reminders") != false }
+        users.document(uid).collection("private").document("settings").liveDoc().map { it?.get("notifications.reminders") != false }
     }
 
     override suspend fun setRemindersEnabled(enabled: Boolean) {
@@ -356,7 +376,7 @@ class FirebaseWishRepository @Inject constructor(private val session: FirebaseSe
     }
 
     override fun wish(wishId: String): Flow<Wish?> =
-        wishes.document(wishId).snapshots().map { if (it.exists()) it.toWish() else null }
+        wishes.document(wishId).liveDoc().map { if (it?.exists() == true) it.toWish() else null }
 
     override fun newWishId(): String = wishes.document().id
 

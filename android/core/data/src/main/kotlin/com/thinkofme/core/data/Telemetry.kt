@@ -4,6 +4,7 @@ import android.os.Bundle
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
+import com.google.firebase.crashlytics.crashlytics
 import com.google.firebase.FirebaseApp
 
 /**
@@ -45,4 +46,16 @@ object Telemetry {
     }
 
     fun screen(name: String) = event(FirebaseAnalytics.Event.SCREEN_VIEW, FirebaseAnalytics.Param.SCREEN_NAME to name, FirebaseAnalytics.Param.SCREEN_CLASS to name)
+
+    /**
+     * Something went wrong that the app recovered from (a refused listener, a failed sign-in):
+     * recorded in Crashlytics as a non-fatal issue, so it shows up in the Crash report.
+     */
+    fun nonFatal(error: Throwable, where: String) {
+        if (runCatching { FirebaseApp.getInstance() }.isFailure) return
+        runCatching {
+            Firebase.crashlytics.log(where)
+            Firebase.crashlytics.recordException(error)
+        }
+    }
 }

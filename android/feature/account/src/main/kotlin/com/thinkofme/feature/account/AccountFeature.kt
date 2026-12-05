@@ -57,6 +57,7 @@ import androidx.navigation.compose.composable
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.thinkofme.core.data.AuthRepository
+import com.thinkofme.core.data.Telemetry
 import com.thinkofme.core.data.OccasionRepository
 import com.thinkofme.core.data.ProfileRepository
 import com.thinkofme.core.designsystem.component.AppTextField
@@ -114,6 +115,9 @@ class SignInViewModel @Inject constructor(private val auth: AuthRepository) : Vi
                 auth.signInWithGoogleIdToken(GoogleIdTokenCredential.createFrom(credential.data).idToken)
             }
             val cancelled = result.exceptionOrNull() is GetCredentialCancellationException
+            // Every failure goes to Crashlytics, cancellations included: a misconfigured app (e.g. the
+            // Play signing key missing in Firebase) fails as a "cancellation" without any sheet.
+            result.exceptionOrNull()?.let { Telemetry.nonFatal(it, "google sign-in") }
             _state.update { it.copy(busy = false, error = result.isFailure && !cancelled) }
         }
     }
