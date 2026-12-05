@@ -40,6 +40,17 @@ jobs:
             echo "   public invoker: ${public:-unknown}"
           done
 
+      - name: Public site (invite links, store pages)
+        env:
+          SITE: ${{ vars.FIREBASE_HOSTING_SITE }}
+        run: |
+          host="${SITE:-thinkofme}.web.app"
+          for path in .well-known/apple-app-site-association .well-known/assetlinks.json app-ads.txt privacy/ terms/ support/ i/TEST2345; do
+            code=$(curl -s -o /tmp/page -w '%{http_code}' "https://$host/$path")
+            printf '%s -> HTTP %s  %s\n' "$path" "$code" "$(head -c 200 /tmp/page | tr '\n' ' ' | sed -E 's/[0-9]{8,}/<num>/g')"
+          done
+          grep -q "__SUPPORT_EMAIL__" <(curl -s "https://$host/support/") && echo "::warning::support page still shows the __SUPPORT_EMAIL__ placeholder" || true
+
       - name: Recent backend errors
         env:
           PROJECT: ${{ secrets.FIREBASE_PROJECT_ID }}
