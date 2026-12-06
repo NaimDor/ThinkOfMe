@@ -13,7 +13,9 @@ import sys
 from asc import ApiError, app_id, call, step
 
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
-OPEN = {"READY_FOR_REVIEW"}
+# A submission Apple sent back (e.g. "Information Needed") stays UNRESOLVED_ISSUES; after answering
+# in App Store Connect it is resubmitted as is, with its items.
+OPEN = {"READY_FOR_REVIEW", "UNRESOLVED_ISSUES"}
 
 
 def exclude_territories(app: str, codes: set[str]) -> None:
@@ -73,7 +75,7 @@ def main() -> int:
         }})["data"]
         step("Created a review submission")
     else:
-        step("Using the open review submission")
+        step(f"Using the open review submission ({submission['attributes'].get('state')})")
 
     items = call("GET", f"/v1/reviewSubmissions/{submission['id']}/items?include=appStoreVersion")["data"]
     has_version = any(
