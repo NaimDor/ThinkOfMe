@@ -62,8 +62,11 @@ def main() -> int:
     if not build:
         print(f"::error::Version {want} has no build attached. Run the App Store listing workflow first.")
         return 1
-    step(f"Version {want} ({state}), build {build['attributes'].get('version')}, release type "
-         f"{version['attributes'].get('releaseType', '?')}")
+    step(f"Version {want} ({state}), build {build['attributes'].get('version')} "
+         f"({build['attributes'].get('processingState')}), release type {version['attributes'].get('releaseType', '?')}")
+    if build["attributes"].get("processingState") != "VALID":
+        print(f"::error::Build {build['attributes'].get('version')} is still {build['attributes'].get('processingState')} at Apple; try again when it is VALID.")
+        return 1
 
     submissions = call("GET", f"/v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=20")["data"]
     submission = next((s for s in submissions if s["attributes"].get("state") in OPEN), None)
@@ -78,6 +81,8 @@ def main() -> int:
         step(f"Using the open review submission ({submission['attributes'].get('state')})")
 
     items = call("GET", f"/v1/reviewSubmissions/{submission['id']}/items?include=appStoreVersion")["data"]
+    for item in items:
+        step(f"Submission item {item['id'][:8]}: {item['attributes'].get('state')}")
     has_version = any(
         ((i.get("relationships") or {}).get("appStoreVersion") or {}).get("data", {}).get("id") == version["id"]
         for i in items
