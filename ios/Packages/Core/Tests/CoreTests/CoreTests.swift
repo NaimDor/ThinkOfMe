@@ -174,3 +174,36 @@ import Testing
         #expect(cleared.title == "Mine")
     }
 }
+
+@Suite struct PriceParsingTests {
+    @Test func readsPlainAndDecimalPrices() {
+        #expect(WishDraft.parsePrice("1299") == 1299)
+        #expect(WishDraft.parsePrice("12.5") == 12.5)
+        #expect(WishDraft.parsePrice("12,5") == 12.5)
+    }
+
+    @Test func treatsThousandsSeparatorsAsSuch() {
+        #expect(WishDraft.parsePrice("1,299") == 1299)
+        #expect(WishDraft.parsePrice("1,299.90") == 1299.9)
+        #expect(WishDraft.parsePrice("1.299,90") == 1299.9)
+        #expect(WishDraft.parsePrice("1 299,90") == 1299.9)
+        #expect(WishDraft.parsePrice("1,299,000") == 1_299_000)
+    }
+
+    @Test func readsCurrencySignsAndOtherScripts() {
+        #expect(WishDraft.parsePrice("₪120") == 120)
+        #expect(WishDraft.parsePrice("١٢٠٫٥") == 120.5)
+    }
+
+    @Test func rejectsNothingAndAbsurdValues() {
+        #expect(WishDraft.parsePrice("") == nil)
+        #expect(WishDraft.parsePrice("free") == nil)
+        #expect(WishDraft.parsePrice("99999999999") == nil)
+    }
+
+    @Test func formattingNeverTraps() {
+        #expect(WishDraft.format(1299) == "1299")
+        #expect(WishDraft.format(12.5) == "12.50")
+        #expect(!WishDraft.format(1e20).isEmpty)
+    }
+}

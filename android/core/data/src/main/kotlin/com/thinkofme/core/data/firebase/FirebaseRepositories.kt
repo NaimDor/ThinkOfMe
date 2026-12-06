@@ -390,7 +390,7 @@ class FirebaseWishRepository @Inject constructor(private val session: FirebaseSe
     override suspend fun save(wishId: String, isNew: Boolean, draft: WishDraft): String {
         val uid = session.requireUid()
         val ref = wishes.document(wishId)
-        val price = draft.priceText.replace(',', '.').toDoubleOrNull()?.let { mapOf("amount" to it, "currency" to draft.currency) }
+        val price = draft.priceAmount?.let { mapOf("amount" to it, "currency" to draft.currency) }
         val fields = mutableMapOf<String, Any?>(
             "ownerId" to uid,
             "title" to draft.title.trim(),

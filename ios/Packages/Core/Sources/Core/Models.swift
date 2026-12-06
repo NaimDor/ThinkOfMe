@@ -124,11 +124,44 @@ public struct WishDraft: Equatable, Sendable {
     }
 
     public var price: Money? {
-        Double(priceText.replacingOccurrences(of: ",", with: ".")).map { Money(amount: $0, currency: currency) }
+        Self.parsePrice(priceText).map { Money(amount: $0, currency: currency) }
+    }
+
+    /// Reads a typed price: "1299", "1,299", "1,299.90", "1.299,90", "1 299,90", "₪120", "12,5".
+    /// With both separators the last one is the decimal point; a lone comma followed by exactly
+    /// three digits is a thousands separator. Same rules as parsePrice on Android.
+    public static func parsePrice(_ text: String) -> Double? {
+        // Any script's digits (e.g. Arabic-Indic ١٢٠) become ASCII; Arabic separators ٫ ٬ too.
+        var s = String(text.compactMap { ch -> Character? in
+            if ch == "\u{066B}" { return "." }
+            if ch == "\u{066C}" { return "," }
+            if ch == "," || ch == "." { return ch }
+            if ch.isNumber, let digit = ch.wholeNumberValue, (0...9).contains(digit) { return Character(String(digit)) }
+            return nil
+        })
+        guard !s.isEmpty else { return nil }
+        let lastComma = s.lastIndex(of: ",")
+        let lastDot = s.lastIndex(of: ".")
+        if let comma = lastComma, let dot = lastDot {
+            s = comma > dot
+                ? s.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+                : s.replacingOccurrences(of: ",", with: "")
+        } else if let comma = lastComma {
+            let digitsAfter = s.distance(from: s.index(after: comma), to: s.endIndex)
+            s = s.filter({ $0 == "," }).count > 1 || digitsAfter == 3
+                ? s.replacingOccurrences(of: ",", with: "")
+                : s.replacingOccurrences(of: ",", with: ".")
+        } else if s.filter({ $0 == "." }).count > 1 {
+            s = s.replacingOccurrences(of: ".", with: "")
+        }
+        guard let value = Double(s), value.isFinite, value >= 0, value < 1e9 else { return nil }
+        return value
     }
 
     public static func format(_ amount: Double) -> String {
-        amount.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(amount)) : String(format: "%.2f", amount)
+        // Int(_:) traps on huge values, so only whole amounts in range take that path.
+        amount.truncatingRemainder(dividingBy: 1) == 0 && abs(amount) < 1e15
+            ? String(Int(amount)) : String(format: "%.2f", amount)
     }
 
     /// "All my circles" and specific circles are mutually exclusive.

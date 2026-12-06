@@ -95,6 +95,38 @@ data class WishDraft(
     val visibleCircleIds: List<String> = emptyList(),
 ) {
     val isValid: Boolean get() = title.isNotBlank() && title.length <= 140
+
+    /** The typed price as a number, or null when there is none (see [parsePrice]). */
+    val priceAmount: Double? get() = parsePrice(priceText)
+}
+
+/**
+ * Reads a typed price: "1299", "1,299", "1,299.90", "1.299,90", "1 299,90", "₪120", "12,5".
+ * With both separators the last one is the decimal point; a lone comma followed by exactly
+ * three digits is a thousands separator. Same rules as WishDraft.parsePrice on iOS.
+ */
+fun parsePrice(text: String): Double? {
+    // Any script's digits (e.g. Arabic-Indic ١٢٠) become ASCII; Arabic separators ٫ ٬ too.
+    var s = buildString {
+        for (ch in text) when {
+            ch == '\u066B' -> append('.')
+            ch == '\u066C' -> append(',')
+            ch == ',' || ch == '.' -> append(ch)
+            ch.isDigit() -> append(Character.digit(ch, 10))
+        }
+    }
+    if (s.isEmpty()) return null
+    val lastComma = s.lastIndexOf(',')
+    val lastDot = s.lastIndexOf('.')
+    s = when {
+        lastComma >= 0 && lastDot >= 0 ->
+            if (lastComma > lastDot) s.replace(".", "").replace(',', '.') else s.replace(",", "")
+        lastComma >= 0 ->
+            if (s.count { it == ',' } > 1 || s.length - lastComma - 1 == 3) s.replace(",", "") else s.replace(',', '.')
+        s.count { it == '.' } > 1 -> s.replace(".", "")
+        else -> s
+    }
+    return s.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it < 1e9 }
 }
 
 enum class ClaimStatus { RESERVED, PURCHASED }

@@ -217,7 +217,7 @@ class DemoWishRepository @Inject constructor(
             note = draft.note.trim().ifEmpty { null },
             urls = listOfNotNull(draft.url.trim().ifEmpty { null }),
             imageUrls = draft.imageUrls,
-            price = draft.priceText.replace(',', '.').toDoubleOrNull()?.let { Money(it, draft.currency) },
+            price = draft.priceAmount?.let { Money(it, draft.currency) },
             store = draft.store.trim().ifEmpty { null },
             kind = draft.kind,
             priority = draft.priority,
