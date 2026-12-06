@@ -40,6 +40,12 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/connections/$(userId))
         && uid() in get(/databases/$(database)/documents/connections/$(userId)).data.userIds;
     }
+    // The caller shares at least one circle with userId (server-maintained list).
+    function sharesCircleWith(userId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/connections/$(uid()))
+        && userId in get(/databases/$(database)/documents/connections/$(uid())).data.userIds;
+    }
     function circle(circleId) {
       return get(/databases/$(database)/documents/circles/$(circleId)).data;
     }
@@ -204,7 +210,7 @@ service cloud.firestore {
           && (!('year' in d) || d.year == null || (d.year is int && d.year >= 1900 && d.year <= 2200))
           && (!('personId' in d) || d.personId == null || d.personId == uid()
               || (resource != null && resource.data.get('personId', null) == d.personId)
-              || isConnection(d.personId));
+              || sharesCircleWith(d.personId));
       }
 
       allow read: if signedIn() && (uid() == existing().ownerId || uid() in existing().viewerIds);
