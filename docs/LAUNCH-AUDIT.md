@@ -1,0 +1,89 @@
+# Pre-launch audit (December 2026)
+
+A review of both apps, the backend and the store setup, one week before the planned launch.
+
+## 1. What blocks a launch next week
+
+### iOS: the App Store review is stuck
+`Store status` shows version 1.0 as **REJECTED**, with its review submission in
+**UNRESOLVED_ISSUES** since Nov 24. That is Apple's "Guideline 2.1, Information Needed" question
+about invite codes. Answering in App Store Connect doesn't restart the review: the submission
+also has to be **resubmitted**.
+
+Recommended order (about an hour, mostly CI):
+1. **TestFlight**: build a new version with this week's fixes (privacy manifest, prices,
+   account deletion). Check it quickly on your iPhone.
+2. **App Store listing**: attaches the newest build to 1.0 and pushes the updated review
+   notes, which now explain invite codes.
+3. **App Store submit** with `confirm: SUBMIT`. It now resubmits the existing submission.
+   Or press **Resubmit to App Review** in App Store Connect.
+
+Faster alternative: resubmit build 1501 as it is now. This week's fixes then ship in 1.0.1.
+
+### Android: Google Play won't allow production for at least 2–3 weeks
+New personal developer accounts need **12+ testers opted in to the closed test for 14 days in
+a row** before they can apply for production. Google then reviews that application, which takes
+up to about a week. The closed test (build 1061) is live, but the tester list isn't filled yet.
+**Add the 12+ testers today**: the 14 days only start counting then.
+Realistic plan: launch on iPhone first, and on Android when production access comes through.
+
+## 2. Fixed this week (in the code, pushed)
+
+| Fix | Where | Goes live with |
+|---|---|---|
+| Google sign-in on Play builds did nothing: Play's app signing key was missing in Firebase. Added (SHA-1 + SHA-256). New **Android fingerprints** workflow | Firebase | already live |
+| **Crash**: a screen showing something the server stops allowing (a wish deleted or unshared while open, someone leaving a circle) crashed the app | Android | next Android build |
+| A field of an unexpected type in someone's profile or wish could crash everyone who sees it | Android | next Android build |
+| Sign-in failures are now reported to Crashlytics (the silent Google failure would have shown up) | Android | next Android build |
+| Prices: "1,299" was saved as 1.299 and "1,299.90" was dropped. Thousands separators, currency signs and Arabic digits are now handled | both apps | next builds |
+| A huge price could crash iOS while formatting | iOS | next iOS build |
+| Delete account showed no progress and failed silently (e.g. offline) | both apps | next builds |
+| Closing Google's sign-in sheet showed "Something went wrong" | iOS | next iOS build |
+| Missing **privacy manifest** (PrivacyInfo.xcprivacy), which Apple requires for UserDefaults | iOS | next iOS build |
+| A reservation stayed "taken" forever when its buyer left the circle or lost access to the wish | backend | **Deploy backend** |
+| Rules: profile, claim and date fields are type-checked; a date can only be about you or someone in your circles (that person gets reminders) | backend | **Deploy backend** |
+| New read-only workflows: **Store status** (both stores) and a website check in **Diagnose backend** | CI | ready |
+
+## 3. What you need to do
+
+1. **Resubmit iOS** (section 1).
+2. **Add 12+ testers** to Play closed testing (section 1).
+3. Add the GitHub secret `ANDROID_CERT_SHA256` =
+   `3eea96ec7e0994c4bebb4299381413cc89d6a8134a0dc14574a0aa99a7cc3f4a` (Play's signing key). Then
+   run **Deploy backend**. Invite links then open the Android app (today `assetlinks.json` is
+   empty), and the backend fixes above go live.
+4. Then run **Google Play release** (track alpha) so testers get the Android fixes.
+5. **Test on real phones**, ideally with two accounts:
+   - Android: Google sign-in on the Play build.
+   - iPhone: a push notification arrives. Reserve a gift with account B, then edit that wish
+     with account A; B should get "something changed". This checks that the APNs key is set in
+     Firebase, which can't be checked from here.
+   - Invite: create one on the iPhone, open the link on Android and join (after step 3).
+   - Type a price like `1,299` and check it shows as 1,299.
+
+## 4. Strongly recommended before launch (settings, ~30 minutes)
+
+- **Anthropic console → Limits**: set a monthly spend limit. Photo and link reading have
+  per-user daily caps, but no overall cap.
+- **Google Cloud → Billing → Budgets**: a budget alert (e.g. $25/month) on the Firebase project.
+- **Firestore backups**: turn on daily backups (Firebase console → Firestore → Disaster
+  recovery), or ask me to add it to the deploy.
+- **App Check**: register both apps (Play Integrity, App Attest) in Firebase. I then switch
+  on enforcement, so only the real apps can call the server.
+
+## 5. Later (v1.0.1+)
+
+- Sign in with Apple token revocation on account deletion (Apple guideline 5.1.1(v)). Reviewers
+  rarely check it; it needs the Apple key configured in Firebase.
+- iOS Share Extension (B2), Remote Config kill switch for ads (B6), staging project (B9).
+
+## 6. Checked and fine
+
+- Backend: all 8 functions reachable; no errors in the backend logs for the past 7 days.
+- Website: privacy, terms, support and invite pages; Apple app-link file; `app-ads.txt`.
+- Surprise guarantee: rules and tests; owners can never read claims.
+- Invite codes: expiry, use limits, unguessable codes; joining works after sign-in on both apps.
+- AI calls: per-user daily limits, image size limit, server-side key only.
+- Notification permission requested on both platforms; Android channels exist.
+- Photos are downscaled before upload (1600 px) on both apps.
+- iOS listeners ignore refused updates (no crash there).
