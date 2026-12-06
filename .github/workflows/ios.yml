@@ -42,6 +42,11 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning: .*ThinkOfMe|BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Privacy manifest is in the app
+        run: |
+          app=$(find ~/Library/Developer/Xcode/DerivedData -type d -path "*Debug-iphonesimulator/ThinkOfMe.app" | head -1)
+          test -f "$app/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy missing from ThinkOfMe.app"; exit 1; }
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
       - name: Design system tests
         run: scripts/test-package.sh Packages/DesignSystem DesignSystem
       - name: Upload build log

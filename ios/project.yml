@@ -43,6 +43,10 @@ targets:
         excludes:
           - "Info.plist"
           - "*.entitlements"
+          - "Resources/PrivacyInfo.xcprivacy"
+      # Apple's privacy manifest must be a bundle resource.
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: Core
       - package: DesignSystem
