@@ -46,6 +46,12 @@ async function syncClaimViewers(wishId: string, ownerId: string, viewerIds: stri
   if (claims.empty) return;
   const batch = db.batch();
   for (const claim of claims.docs) {
+    // A claimer who can no longer see the wish (left the circle, was removed, or the wish was
+    // unshared from them) can't release it anymore: drop the claim so it isn't "taken" forever.
+    if (!viewerIds.includes(String(claim.get("claimerId")))) {
+      batch.delete(claim.ref);
+      continue;
+    }
     // Defense in depth: the owner must never appear in a claim's viewers.
     const safeViewers = viewerIds.filter((id) => id !== ownerId);
     if (!sameIds(safeViewers, claim.get("viewerIds") as string[] | undefined)) {
