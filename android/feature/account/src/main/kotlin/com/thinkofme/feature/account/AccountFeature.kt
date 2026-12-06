@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -236,6 +236,8 @@ data class SettingsUiState(
     val loaded: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
+    val deleting: Boolean = false,
+    val deleteFailed: Boolean = false,
 )
 
 @HiltViewModel
@@ -277,7 +279,15 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun signOut() = viewModelScope.launch { auth.signOut() }
-    fun deleteAccount() = viewModelScope.launch { runCatching { auth.deleteAccount() } }
+    fun deleteAccount() {
+        if (_state.value.deleting) return
+        viewModelScope.launch {
+            _state.update { it.copy(deleting = true, deleteFailed = false) }
+            // On success the session ends and the app returns to sign-in.
+            val ok = runCatching { auth.deleteAccount() }.onFailure { Telemetry.nonFatal(it, "delete account") }.isSuccess
+            _state.update { it.copy(deleting = false, deleteFailed = !ok) }
+        }
+    }
 }
 
 fun NavGraphBuilder.settingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
@@ -289,7 +299,6 @@ fun SettingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
     val vm: SettingsViewModel = hiltViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.canvas).imePadding()) {
         Row(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = AppSpace.l, vertical = AppSpace.xs), verticalAlignment = Alignment.CenterVertically) {
@@ -326,7 +335,12 @@ fun SettingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
             Hairline(Modifier.padding(vertical = AppSpace.xs))
             if (onPrivacyOptions != null) TextAction(stringResource(R.string.settings_privacy_ads), onPrivacyOptions)
             TextAction(stringResource(R.string.settings_sign_out), { vm.signOut() })
-            TextAction(stringResource(R.string.settings_delete_account), { confirmDelete = true })
+            if (state.deleting) {
+                CircularProgressIndicator(Modifier.size(24.dp), color = AppTheme.colors.accent, strokeWidth = 2.dp)
+            } else {
+                TextAction(stringResource(R.string.settings_delete_account), { confirmDelete = true })
+            }
+            if (state.deleteFailed) Text(stringResource(R.string.error_generic), style = AppTheme.type.caption, color = AppTheme.colors.danger)
             Spacer(Modifier.height(AppSpace.xl))
         }
     }
@@ -336,7 +350,7 @@ fun SettingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.settings_delete_account)) },
             text = { Text(stringResource(R.string.delete_account_body)) },
-            confirmButton = { TextButton({ confirmDelete = false; scope.launch { vm.deleteAccount() } }) { Text(stringResource(R.string.action_delete), color = AppTheme.colors.danger) } },
+            confirmButton = { TextButton({ confirmDelete = false; vm.deleteAccount() }) { Text(stringResource(R.string.action_delete), color = AppTheme.colors.danger) } },
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
             containerColor = AppTheme.colors.surface,
         )

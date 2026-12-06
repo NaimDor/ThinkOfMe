@@ -142,6 +142,8 @@ struct SettingsView: View {
     @State private var holidays: Set<String> = []
     @State private var saved = false
     @State private var confirmDelete = false
+    @State private var deleting = false
+    @State private var deleteFailed = false
 
     var body: some View {
         Form {
@@ -199,7 +201,14 @@ struct SettingsView: View {
             Section {
                 if let privacyOptions { Button(L("settings_privacy_ads"), action: privacyOptions) }
                 Button(L("settings_sign_out")) { try? backend.signOut() }
-                Button(L("settings_delete_account"), role: .destructive) { confirmDelete = true }
+                if deleting {
+                    ProgressView()
+                } else {
+                    Button(L("settings_delete_account"), role: .destructive) { confirmDelete = true }
+                }
+                if deleteFailed {
+                    Text(L("error_generic")).font(.footnote).foregroundStyle(AppColor.danger)
+                }
             }
         }
         .scrollContentBackground(.hidden)
@@ -207,7 +216,15 @@ struct SettingsView: View {
         .tint(AppColor.accentText)
         .navigationTitle(L("settings_title"))
         .confirmationDialog(L("settings_delete_account"), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(L("action_delete"), role: .destructive) { Task { try? await backend.deleteAccount() } }
+            Button(L("action_delete"), role: .destructive) {
+                // On success the session ends and the app returns to sign-in.
+                deleting = true
+                deleteFailed = false
+                Task {
+                    do { try await backend.deleteAccount() } catch { deleteFailed = true }
+                    deleting = false
+                }
+            }
         } message: { Text(L("delete_account_body")) }
         .task {
             var meIterator = backend.me().makeAsyncIterator()
