@@ -61,7 +61,9 @@ struct SignInView: View {
             defer { busy = false }
             do { try await action() } catch {
                 // Cancelling the system sheet is not an error worth showing.
-                if (error as? ASAuthorizationError)?.code != .canceled { report(error, "signIn"); failed = true }
+                // Google's sheet reports a cancel as GIDSignInError.canceled (-5).
+                let googleCancel = (error as NSError).domain == "com.google.GIDSignIn" && (error as NSError).code == -5
+                if (error as? ASAuthorizationError)?.code != .canceled && !googleCancel { report(error, "signIn"); failed = true }
             }
         }
     }
