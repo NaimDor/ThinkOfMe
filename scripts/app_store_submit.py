@@ -83,6 +83,13 @@ def main() -> int:
     items = call("GET", f"/v1/reviewSubmissions/{submission['id']}/items?include=appStoreVersion")["data"]
     for item in items:
         step(f"Submission item {item['id'][:8]}: {item['attributes'].get('state')}")
+        # A submission that came back keeps its items as REJECTED: after answering App Review (and
+        # fixing what they asked), each is marked resolved, then the submission is sent again.
+        if item["attributes"].get("state") == "REJECTED":
+            call("PATCH", f"/v1/reviewSubmissionItems/{item['id']}", {"data": {
+                "type": "reviewSubmissionItems", "id": item["id"], "attributes": {"resolved": True},
+            }})
+            step(f"Submission item {item['id'][:8]}: marked resolved")
     has_version = any(
         ((i.get("relationships") or {}).get("appStoreVersion") or {}).get("data", {}).get("id") == version["id"]
         for i in items
