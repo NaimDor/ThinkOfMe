@@ -55,16 +55,23 @@ service cloud.firestore {
     function validCircleIdList(v) {
       return v is list && v.size() <= 20;
     }
+    function validProfile(d) {
+      return validString(d.displayName, 1, 60)
+        && optionalString(d, 'photoUrl', 2048)
+        && optionalString(d, 'locale', 20)
+        && (!('hue' in d) || (d.hue is int && d.hue >= 0 && d.hue < 64))
+        && (!('aboutMe' in d) || (d.aboutMe is map && d.aboutMe.size() <= 10));
+    }
 
     // ---------- users ----------
     match /users/{userId} {
       allow read: if isSelf(userId) || isConnection(userId);
       allow create: if isSelf(userId)
         && incoming().keys().hasOnly(['displayName', 'photoUrl', 'hue', 'aboutMe', 'locale', 'createdAt', 'updatedAt'])
-        && validString(incoming().displayName, 1, 60);
+        && validProfile(incoming());
       allow update: if isSelf(userId)
         && onlyChanges(['displayName', 'photoUrl', 'hue', 'aboutMe', 'locale', 'updatedAt'])
-        && validString(incoming().displayName, 1, 60);
+        && validProfile(incoming());
       allow delete: if false; // account deletion goes through a Cloud Function
 
       match /private/{docId} {
@@ -172,6 +179,8 @@ service cloud.firestore {
         && !(incoming().wishOwnerId in incoming().viewerIds)
         && incoming().status in ['reserved', 'purchased']
         && incoming().quantity is int && incoming().quantity >= 1 && incoming().quantity <= 99
+        && optionalString(incoming(), 'claimerName', 60)
+        && optionalString(incoming(), 'note', 500)
         && incoming().keys().hasOnly(['wishId', 'wishOwnerId', 'claimerId', 'claimerName', 'viewerIds',
             'status', 'quantity', 'note', 'createdAt', 'updatedAt']);
 
@@ -191,7 +200,11 @@ service cloud.firestore {
           && d.month is int && d.month >= 1 && d.month <= 12
           && d.day is int && d.day >= 1 && d.day <= 31
           && d.recurrence in ['yearly', 'once']
-          && validCircleIdList(d.visibleCircleIds);
+          && validCircleIdList(d.visibleCircleIds)
+          && (!('year' in d) || d.year == null || (d.year is int && d.year >= 1900 && d.year <= 2200))
+          && (!('personId' in d) || d.personId == null || d.personId == uid()
+              || (resource != null && resource.data.get('personId', null) == d.personId)
+              || isConnection(d.personId));
       }
 
       allow read: if signedIn() && (uid() == existing().ownerId || uid() in existing().viewerIds);

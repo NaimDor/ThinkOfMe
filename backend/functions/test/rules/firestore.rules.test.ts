@@ -225,3 +225,46 @@ describe("profiles and server-only data", () => {
     await assertFails(getDoc(doc(as(MAYA), "reminderLog/x")));
   });
 });
+
+describe("field types others' apps read", () => {
+  it("accepts a normal profile and rejects wrongly typed fields", async () => {
+    await assertSucceeds(updateDoc(doc(as(MAYA), "users/maya"), { displayName: "Maya K", hue: 3, photoUrl: null }));
+    await assertFails(updateDoc(doc(as(MAYA), "users/maya"), { hue: "red" }));
+    await assertFails(updateDoc(doc(as(MAYA), "users/maya"), { photoUrl: 42 }));
+    await assertFails(updateDoc(doc(as(MAYA), "users/maya"), { aboutMe: "x" }));
+  });
+
+  it("rejects a claim with a non-text buyer name", async () => {
+    await assertFails(setDoc(doc(as(DANA), "claims/headphones_dana"), {
+      wishId: "headphones", wishOwnerId: MAYA, claimerId: DANA, claimerName: 7,
+      viewerIds: [DANA, NOA], status: "reserved", quantity: 1,
+    }));
+  });
+});
+
+describe("occasions", () => {
+  const birthday = (personId: string | null, extra: Record<string, unknown> = {}) => ({
+    ownerId: MAYA, personId, kind: "birthday", title: "Birthday", month: 5, day: 4, recurrence: "yearly",
+    visibleCircleIds: ["family"], viewerIds: [], ...extra,
+  });
+
+  it("can be about yourself or someone you share a circle with", async () => {
+    await assertSucceeds(setDoc(doc(as(MAYA), "occasions/mine"), birthday(MAYA)));
+    await assertSucceeds(setDoc(doc(as(MAYA), "occasions/danas"), birthday(DANA, { year: 1990 })));
+  });
+
+  it("cannot be about a stranger (who would get reminders about it)", async () => {
+    await assertFails(setDoc(doc(as(MAYA), "occasions/eves"), birthday(EVE)));
+  });
+
+  it("stays editable after its person left the circle", async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "occasions/old"), birthday(EVE));
+    });
+    await assertSucceeds(updateDoc(doc(as(MAYA), "occasions/old"), { title: "Eve's birthday" }));
+  });
+
+  it("rejects a year that isn't a number", async () => {
+    await assertFails(setDoc(doc(as(MAYA), "occasions/bad"), birthday(MAYA, { year: "1990" })));
+  });
+});
