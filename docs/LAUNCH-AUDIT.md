@@ -4,7 +4,11 @@ A review of both apps, the backend and the store setup, one week before the plan
 
 ## 1. What blocks a launch next week
 
-### iOS: the App Store review is stuck
+### iOS: the App Store review is stuck (resolved Dec 6)
+**Update:** build 1601, with all the fixes below, was attached to 1.0 and resubmitted. The
+review state is now **Waiting for Review**. The submit workflow marks the returned items
+resolved before it resubmits.
+
 `Store status` shows version 1.0 as **REJECTED**, with its review submission in
 **UNRESOLVED_ISSUES** since Nov 24. That is Apple's "Guideline 2.1, Information Needed" question
 about invite codes. Answering in App Store Connect doesn't restart the review: the submission
@@ -32,16 +36,16 @@ Realistic plan: launch on iPhone first, and on Android when production access co
 | Fix | Where | Goes live with |
 |---|---|---|
 | Google sign-in on Play builds did nothing: Play's app signing key was missing in Firebase. Added (SHA-1 + SHA-256). New **Android fingerprints** workflow | Firebase | already live |
-| **Crash**: a screen showing something the server stops allowing (a wish deleted or unshared while open, someone leaving a circle) crashed the app | Android | next Android build |
-| A field of an unexpected type in someone's profile or wish could crash everyone who sees it | Android | next Android build |
-| Sign-in failures are now reported to Crashlytics (the silent Google failure would have shown up) | Android | next Android build |
-| Prices: "1,299" was saved as 1.299 and "1,299.90" was dropped. Thousands separators, currency signs and Arabic digits are now handled | both apps | next builds |
-| A huge price could crash iOS while formatting | iOS | next iOS build |
-| Delete account showed no progress and failed silently (e.g. offline) | both apps | next builds |
-| Closing Google's sign-in sheet showed "Something went wrong" | iOS | next iOS build |
-| Missing **privacy manifest** (PrivacyInfo.xcprivacy), which Apple requires for UserDefaults | iOS | next iOS build |
-| A reservation stayed "taken" forever when its buyer left the circle or lost access to the wish | backend | **Deploy backend** |
-| Rules: profile, claim and date fields are type-checked; a date can only be about you or someone in your circles (that person gets reminders) | backend | **Deploy backend** |
+| **Crash**: a screen showing something the server stops allowing (a wish deleted or unshared while open, someone leaving a circle) crashed the app | Android 1071 |
+| A field of an unexpected type in someone's profile or wish could crash everyone who sees it | Android 1071 |
+| Sign-in failures are now reported to Crashlytics (the silent Google failure would have shown up) | Android 1071 |
+| Prices: "1,299" was saved as 1.299 and "1,299.90" was dropped. Thousands separators, currency signs and Arabic digits are now handled | both apps | iOS 1601, Android 1071 |
+| A huge price could crash iOS while formatting | iOS 1601 |
+| Delete account showed no progress and failed silently (e.g. offline) | both apps | iOS 1601, Android 1071 |
+| Closing Google's sign-in sheet showed "Something went wrong" | iOS 1601 |
+| Missing **privacy manifest** (PrivacyInfo.xcprivacy), which Apple requires for UserDefaults | iOS 1601 |
+| A reservation stayed "taken" forever when its buyer left the circle or lost access to the wish | backend | deployed Dec 6 |
+| Rules: profile, claim and date fields are type-checked; a date can only be about you or someone in your circles (that person gets reminders) | backend | deployed Dec 6 |
 | New read-only workflows: **Store status** (both stores) and a website check in **Diagnose backend** | CI | ready |
 
 ## 3. What you need to do
