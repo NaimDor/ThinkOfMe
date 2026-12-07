@@ -98,8 +98,12 @@ final class EditWishModel {
         guard draft.imageURLs.count < 8 else { return }
         uploadingPhoto = true
         defer { uploadingPhoto = false }
-        guard let data = try? await item.loadTransferable(type: Data.self),
-              let jpeg = Self.encode(data) else { failed = true; return }
+        guard let data = try? await item.loadTransferable(type: Data.self) else { failed = true; return }
+        // Decoding and shrinking a large photo takes a moment: keep it off the main thread.
+        guard let jpeg = await Task.detached(priority: .userInitiated, operation: { EditWishModel.encode(data) }).value else {
+            failed = true
+            return
+        }
         let reads = draft.needsDetails && !readingPhoto
         if reads { readTask = Task { await readPhoto(jpeg) } }
         do {

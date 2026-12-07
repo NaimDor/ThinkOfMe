@@ -191,3 +191,20 @@ data class PersonSummary(
     val openWishCount: Int,
     val wishCount: Int,
 )
+
+/**
+ * The web address to open for a wish link, or null when it isn't one. Only http(s) opens (a wish
+ * link comes from another person, so no tel:, intent: or other app schemes); a typed address
+ * without a scheme ("shop.example/p/1") gets https://. Same rules as webLink on iOS.
+ */
+fun webLink(raw: String): String? {
+    val s = raw.trim()
+    if (s.isEmpty() || s.any { it.isWhitespace() }) return null
+    val scheme = Regex("^([A-Za-z][A-Za-z0-9+.-]*):").find(s)?.groupValues?.get(1)?.lowercase()
+    return when {
+        scheme == "http" || scheme == "https" -> s.takeIf { it.length > s.indexOf(':') + 3 }
+        scheme != null && s.substringAfter(':').firstOrNull()?.isDigit() != true -> null // another scheme (host:port is fine)
+        s.substringBefore('/').contains('.') -> "https://$s"
+        else -> null
+    }
+}

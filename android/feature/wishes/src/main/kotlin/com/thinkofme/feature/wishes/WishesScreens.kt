@@ -1,5 +1,6 @@
 package com.thinkofme.feature.wishes
 
+import com.thinkofme.core.model.webLink
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -276,7 +277,7 @@ fun WishScreen(
                 .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = AppSpace.l, vertical = AppSpace.m),
             horizontalArrangement = Arrangement.spacedBy(AppSpace.s),
         ) {
-            wish.urls.firstOrNull()?.let { url ->
+            wish.urls.firstNotNullOfOrNull { webLink(it) }?.let { url ->
                 Box(
                     Modifier.size(56.dp).background(AppTheme.colors.surfaceMuted, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                         .pressable(onClick = { runCatching { uri.openUri(url) } }, onClickLabel = stringResource(R.string.open_in_store)),

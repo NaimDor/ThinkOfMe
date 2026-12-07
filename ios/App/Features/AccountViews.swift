@@ -143,6 +143,7 @@ struct SettingsView: View {
     @State private var reminders = true
     @State private var holidays: Set<String> = []
     @State private var saved = false
+    @State private var saveFailed = false
     @State private var confirmDelete = false
     @State private var deleting = false
     @State private var deleteFailed = false
@@ -159,11 +160,19 @@ struct SettingsView: View {
                 TextField(L("about_dont_buy"), text: binding(\.dontBuy), axis: .vertical)
                 Button(saved ? L("action_done") : L("action_save")) {
                     Task {
-                        try? await backend.saveProfile(displayName: name, aboutMe: about)
-                        saved = true
+                        do {
+                            try await backend.saveProfile(displayName: name, aboutMe: about)
+                            saved = true
+                            saveFailed = false
+                        } catch {
+                            saveFailed = true
+                        }
                     }
                 }
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                if saveFailed {
+                    Text(L("error_generic")).font(.footnote).foregroundStyle(AppColor.danger)
+                }
             }
             Section {
                 Toggle(isOn: $reminders) {
@@ -236,8 +245,8 @@ struct SettingsView: View {
             var holidayIterator = backend.holidayChoices().makeAsyncIterator()
             holidays = (await holidayIterator.next() ?? nil) ?? Holidays.defaults(forLanguage: Fmt.language)
         }
-        .onChange(of: name) { saved = false }
-        .onChange(of: about) { saved = false }
+        .onChange(of: name) { saved = false; saveFailed = false }
+        .onChange(of: about) { saved = false; saveFailed = false }
     }
 
     private func binding(_ keyPath: WritableKeyPath<AboutMe, String?>) -> Binding<String> {

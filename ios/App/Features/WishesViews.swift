@@ -236,7 +236,7 @@ struct WishDetailView: View {
 
     private func actions(_ wish: Wish) -> some View {
         HStack(spacing: Space.s) {
-            if let url = wish.urls.first {
+            if let url = wish.urls.lazy.compactMap({ webLink($0.absoluteString) }).first {
                 Button { openURL(url) } label: {
                     Image(systemName: "arrow.up.right.square").font(.title3).foregroundStyle(AppColor.ink)
                         .frame(width: 56, height: 56).background(AppColor.surfaceMuted, in: RoundedRectangle(cornerRadius: 18))

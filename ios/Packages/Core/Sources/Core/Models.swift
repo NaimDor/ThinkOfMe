@@ -388,3 +388,22 @@ extension WishDraft {
     }
 }
 
+
+/// The web address to open for a wish link, or nil when it isn't one. Only http(s) opens (a wish
+/// link comes from another person, so no tel:, sms: or other app schemes); a typed address
+/// without a scheme ("shop.example/p/1") gets https://. Same rules as webLink on Android.
+public func webLink(_ raw: String) -> URL? {
+    let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !s.isEmpty, !s.contains(where: \.isWhitespace) else { return nil }
+    let scheme = s.firstMatch(of: /^([A-Za-z][A-Za-z0-9+.\-]*):/).map { String($0.1).lowercased() }
+    if scheme == "http" || scheme == "https" {
+        guard let colon = s.firstIndex(of: ":"), s.distance(from: colon, to: s.endIndex) > 3 else { return nil }
+        return URL(string: s)
+    }
+    if scheme != nil, let colon = s.firstIndex(of: ":") {
+        // Another scheme, unless it is really host:port ("shop.example:8080/x").
+        guard s[s.index(after: colon)...].first?.isNumber == true else { return nil }
+    }
+    let host = s.split(separator: "/", maxSplits: 1).first.map(String.init) ?? s
+    return host.contains(".") ? URL(string: "https://" + s) : nil
+}

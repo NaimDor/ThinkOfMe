@@ -207,3 +207,18 @@ import Testing
         #expect(!WishDraft.format(1e20).isEmpty)
     }
 }
+
+@Suite struct WebLinkTests {
+    @Test func opensWebLinksAndCompletesTypedAddresses() {
+        #expect(webLink("https://shop.example/p/1")?.absoluteString == "https://shop.example/p/1")
+        #expect(webLink(" http://shop.example ")?.absoluteString == "http://shop.example")
+        #expect(webLink("shop.example/p/1")?.absoluteString == "https://shop.example/p/1")
+        #expect(webLink("www.shop.example:8080/x")?.absoluteString == "https://www.shop.example:8080/x")
+    }
+
+    @Test func neverOpensOtherSchemesOrNonAddresses() {
+        for bad in ["tel:123", "sms:123", "javascript:alert(1)", "mailto:", "file:///etc", "hello", "", "a b.com", "https://"] {
+            #expect(webLink(bad) == nil, "\(bad)")
+        }
+    }
+}

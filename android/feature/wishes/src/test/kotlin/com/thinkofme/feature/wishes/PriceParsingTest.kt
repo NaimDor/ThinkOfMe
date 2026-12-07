@@ -47,3 +47,20 @@ class PriceParsingTest {
         assertPrice(1299.0, EditWishViewModel.formatAmount(1299.0))
     }
 }
+
+class WebLinkTest {
+    @Test
+    fun `opens web links and completes typed addresses`() {
+        assertEquals("https://shop.example/p/1", com.thinkofme.core.model.webLink("https://shop.example/p/1"))
+        assertEquals("http://shop.example", com.thinkofme.core.model.webLink(" http://shop.example "))
+        assertEquals("https://shop.example/p/1", com.thinkofme.core.model.webLink("shop.example/p/1"))
+        assertEquals("https://www.shop.example:8080/x", com.thinkofme.core.model.webLink("www.shop.example:8080/x"))
+    }
+
+    @Test
+    fun `never opens other schemes or non-addresses`() {
+        for (bad in listOf("tel:123", "intent://x#Intent;end", "javascript:alert(1)", "mailto:", "file:///etc", "hello", "", "a b.com", "https://")) {
+            assertNull(bad, com.thinkofme.core.model.webLink(bad))
+        }
+    }
+}

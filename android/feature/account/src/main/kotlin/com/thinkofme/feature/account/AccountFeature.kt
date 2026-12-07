@@ -238,6 +238,7 @@ data class SettingsUiState(
     val saved: Boolean = false,
     val deleting: Boolean = false,
     val deleteFailed: Boolean = false,
+    val saveFailed: Boolean = false,
 )
 
 @HiltViewModel
@@ -256,14 +257,14 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun edit(change: SettingsUiState.() -> SettingsUiState) = _state.update { it.change().copy(saved = false) }
+    fun edit(change: SettingsUiState.() -> SettingsUiState) = _state.update { it.change().copy(saved = false, saveFailed = false) }
 
     fun save() {
         val s = _state.value
         viewModelScope.launch {
-            _state.update { it.copy(saving = true) }
-            runCatching { profiles.saveProfile(s.name.trim(), s.about) }
-            _state.update { it.copy(saving = false, saved = true) }
+            _state.update { it.copy(saving = true, saveFailed = false) }
+            val ok = runCatching { profiles.saveProfile(s.name.trim(), s.about) }.isSuccess
+            _state.update { it.copy(saving = false, saved = ok, saveFailed = !ok) }
         }
     }
 
@@ -321,6 +322,7 @@ fun SettingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
             AppTextField(state.about.allergies.orEmpty(), { v -> vm.edit { copy(about = about.copy(allergies = v.take(120))) } }, stringResource(R.string.about_allergies))
             AppTextField(state.about.dontBuy.orEmpty(), { v -> vm.edit { copy(about = about.copy(dontBuy = v.take(200))) } }, stringResource(R.string.about_dont_buy), singleLine = false, minLines = 2)
             PrimaryButton(if (state.saved) stringResource(R.string.action_done) else stringResource(R.string.action_save), vm::save, Modifier.fillMaxWidth(), loading = state.saving, enabled = state.name.isNotBlank())
+            if (state.saveFailed) Text(stringResource(R.string.error_generic), style = AppTheme.type.caption, color = AppTheme.colors.danger)
 
             Hairline(Modifier.padding(vertical = AppSpace.xs))
             Row(verticalAlignment = Alignment.CenterVertically) {
