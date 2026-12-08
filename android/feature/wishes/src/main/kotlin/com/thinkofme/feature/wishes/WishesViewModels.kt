@@ -134,6 +134,8 @@ class WishViewModel @Inject constructor(
 
     fun markReceived() = run { wishes.markReceived(wishId) }
 
+    fun dismissError() = transient.update { it.first to false }
+
     fun delete(onDeleted: () -> Unit) = run {
         wishes.delete(wishId)
         onDeleted()

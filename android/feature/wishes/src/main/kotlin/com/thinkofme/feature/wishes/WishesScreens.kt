@@ -57,6 +57,7 @@ import com.thinkofme.core.designsystem.theme.AppSpace
 import com.thinkofme.core.designsystem.theme.AppTheme
 import com.thinkofme.core.model.UpcomingOccasion
 import com.thinkofme.core.ui.AboutMeCard
+import com.thinkofme.core.ui.ErrorAlert
 import com.thinkofme.core.ui.PersonAvatar
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.WishCard
@@ -91,7 +92,7 @@ fun NavGraphBuilder.wishesScreens(
     composable<WishRoute> {
         val vm: WishViewModel = hiltViewModel()
         val state by vm.state.collectAsStateWithLifecycle()
-        WishScreen(state, onBack, vm::toggleClaim, onEdit = { state.wish?.let { onEditWish(it.id) } }, vm::markReceived, onDelete = { vm.delete(onBack) }, onSetBought = vm::setBought)
+        WishScreen(state, onBack, vm::toggleClaim, onEdit = { state.wish?.let { onEditWish(it.id) } }, vm::markReceived, onDelete = { vm.delete(onBack) }, onSetBought = vm::setBought, onDismissError = vm::dismissError)
     }
     composable<MyListRoute> {
         val vm: MyListViewModel = hiltViewModel()
@@ -195,6 +196,7 @@ fun WishScreen(
     onMarkReceived: () -> Unit,
     onDelete: () -> Unit,
     onSetBought: (Boolean) -> Unit = {},
+    onDismissError: () -> Unit = {},
 ) {
     val wish = state.wish ?: run {
         Box(Modifier.fillMaxSize().background(AppTheme.colors.canvas)) { TopBar("", onBack) }
@@ -302,6 +304,8 @@ fun WishScreen(
             containerColor = AppTheme.colors.surface,
         )
     }
+    // A reservation, "I got this" or delete that failed (e.g. no connection) says so instead of doing nothing.
+    if (state.error) ErrorAlert(onDismissError)
 }
 
 // ---------- my list ----------

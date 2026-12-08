@@ -72,6 +72,7 @@ import com.thinkofme.core.model.CircleKind
 import com.thinkofme.core.model.Person
 import com.thinkofme.core.model.TextLimits
 import com.thinkofme.core.model.clip
+import com.thinkofme.core.ui.ErrorAlert
 import com.thinkofme.core.ui.PersonAvatar
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.ads.InlineBanner
@@ -117,6 +118,8 @@ class CirclesViewModel @Inject constructor(private val repo: CircleRepository, p
     fun rename(circleId: String, name: String) = launch { repo.rename(circleId, name) }
 
     fun removeMember(circleId: String, userId: String) = launch { repo.removeMember(circleId, userId) }
+
+    fun dismissError() = transient.update { it.first to false }
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch {
@@ -238,6 +241,8 @@ fun CirclesScreen(state: CirclesUiState, vm: CirclesViewModel, onOpenPerson: (St
             }
         }
     }
+    // Creating, inviting, renaming or leaving that failed (e.g. no connection) says so instead of doing nothing.
+    if (state.error) ErrorAlert(vm::dismissError)
 }
 
 @Composable
@@ -377,6 +382,7 @@ fun JoinScreen(state: JoinUiState, onJoin: () -> Unit, onClose: () -> Unit) {
                 Text(stringResource(R.string.join_body, preview.inviterName, members), style = AppTheme.type.body, color = AppTheme.colors.inkMuted)
                 PrimaryButton(stringResource(R.string.join), onJoin, Modifier.fillMaxWidth(), loading = state.joining)
                 SecondaryButton(stringResource(R.string.action_cancel), onClose, Modifier.fillMaxWidth())
+                if (state.error) Text(stringResource(R.string.error_generic), style = AppTheme.type.caption, color = AppTheme.colors.danger)
             }
         }
     }

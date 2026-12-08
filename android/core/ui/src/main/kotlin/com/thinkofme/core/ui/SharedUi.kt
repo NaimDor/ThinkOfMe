@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -173,6 +175,17 @@ fun PersonAvatar(person: Person?, modifier: Modifier = Modifier, size: Dp = 46.d
     } else {
         InitialAvatar(person?.initial ?: "?", person?.hueIndex ?: 0, modifier, size)
     }
+}
+
+/** "Something went wrong" with the system's OK button, in the user's language (as on iOS). */
+@Composable
+fun ErrorAlert(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.error_generic)) },
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        containerColor = AppTheme.colors.surface,
+    )
 }
 
 /** A wish's photo, or a calm tinted tile with a line icon when there is none. */
