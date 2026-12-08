@@ -238,6 +238,7 @@ data class SettingsUiState(
     val loaded: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
+    val signingOut: Boolean = false,
     val deleting: Boolean = false,
     val deleteFailed: Boolean = false,
     val saveFailed: Boolean = false,
@@ -281,7 +282,15 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { runCatching { profiles.setHolidays(next) }.onFailure { Telemetry.nonFatal(it, "setHolidays") } }
     }
 
-    fun signOut() = viewModelScope.launch { auth.signOut() }
+    fun signOut() {
+        if (_state.value.signingOut) return
+        _state.update { it.copy(signingOut = true) }
+        // On success the session ends and the app returns to sign-in.
+        viewModelScope.launch {
+            runCatching { auth.signOut() }.onFailure { Telemetry.nonFatal(it, "sign out") }
+            _state.update { it.copy(signingOut = false) }
+        }
+    }
     fun deleteAccount() {
         if (_state.value.deleting) return
         viewModelScope.launch {
@@ -338,7 +347,11 @@ fun SettingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
             HolidaysSection(state.holidays, enabled = state.reminders, onToggle = vm::toggleHoliday)
             Hairline(Modifier.padding(vertical = AppSpace.xs))
             if (onPrivacyOptions != null) TextAction(stringResource(R.string.settings_privacy_ads), onPrivacyOptions)
-            TextAction(stringResource(R.string.settings_sign_out), { vm.signOut() })
+            if (state.signingOut) {
+                CircularProgressIndicator(Modifier.size(24.dp), color = AppTheme.colors.accent, strokeWidth = 2.dp)
+            } else {
+                TextAction(stringResource(R.string.settings_sign_out), { vm.signOut() })
+            }
             if (state.deleting) {
                 CircularProgressIndicator(Modifier.size(24.dp), color = AppTheme.colors.accent, strokeWidth = 2.dp)
             } else {

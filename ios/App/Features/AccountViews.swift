@@ -146,6 +146,7 @@ struct SettingsView: View {
     @State private var saved = false
     @State private var saveFailed = false
     @State private var confirmDelete = false
+    @State private var signingOut = false
     @State private var deleting = false
     @State private var deleteFailed = false
 
@@ -215,7 +216,18 @@ struct SettingsView: View {
             }
             Section {
                 if let privacyOptions { Button(L("settings_privacy_ads"), action: privacyOptions) }
-                Button(L("settings_sign_out")) { Task { try? await backend.signOut() } }
+                if signingOut {
+                    ProgressView()
+                } else {
+                    Button(L("settings_sign_out")) {
+                        signingOut = true
+                        // On success the session ends and the app returns to sign-in.
+                        Task {
+                            try? await backend.signOut()
+                            signingOut = false
+                        }
+                    }
+                }
                 if deleting {
                     ProgressView()
                 } else {
