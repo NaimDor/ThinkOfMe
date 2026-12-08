@@ -39,7 +39,7 @@ final class CirclesModel {
     func rename(_ circleId: String, to name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        do { try await backend.renameCircle(circleId, name: String(trimmed.prefix(60))) } catch { report(error, "renameCircle"); failed = true }
+        do { try await backend.renameCircle(circleId, name: trimmed.clipped(to: TextLimits.circleName)) } catch { report(error, "renameCircle"); failed = true }
     }
 
     func remove(_ userId: String, from circleId: String) async {
@@ -213,6 +213,7 @@ struct CreateCircleSheet: View {
                 ChoiceChip(L("circle_group"), systemImage: "person.3", isSelected: kind == .group) { kind = .group }
             }
             AppTextField(L("circle_name"), text: $name, placeholder: L("circle_name_hint"))
+                .characterLimit(TextLimits.circleName, text: $name)
             AppButton(L("invite"), systemImage: "square.and.arrow.up") { create(name.trimmingCharacters(in: .whitespaces), kind) }
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             Spacer()

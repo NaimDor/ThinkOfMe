@@ -12,6 +12,19 @@ func L(_ key: String, _ args: any CVarArg...) -> String {
     String(format: NSLocalizedString(key, comment: ""), locale: .current, arguments: args)
 }
 
+// MARK: - Text limits
+
+extension View {
+    /// Stops `text` at `max` characters as it is typed or pasted (the server's limit for the
+    /// field, TextLimits), so a save can't fail on length. Deleting is never blocked.
+    func characterLimit(_ max: Int, text: Binding<String>) -> some View {
+        onChange(of: text.wrappedValue) { old, new in
+            guard new.utf16.count > max, new.utf16.count > old.utf16.count else { return }
+            text.wrappedValue = new.clipped(to: max)
+        }
+    }
+}
+
 // MARK: - Formatting
 
 enum Fmt {
@@ -100,6 +113,9 @@ struct PersonAvatar: View {
 struct WishImage: View {
     let wish: Wish
     var symbolSize: CGFloat = 40
+    /// False once the wish is wrapped: the glyph that stands in for a missing photo fades
+    /// away so it never peeks out from behind the ribbon and bow.
+    var showsPlaceholder = true
 
     var body: some View {
         // The tile takes exactly the size it is given; the photo fills it as an overlay and is
@@ -110,6 +126,8 @@ struct WishImage: View {
                 Image(systemName: wish.kind == .idea ? "sparkle" : "gift")
                     .font(.system(size: symbolSize, weight: .light))
                     .foregroundStyle(AppColor.inkMuted.opacity(0.6))
+                    .opacity(showsPlaceholder ? 1 : 0)
+                    .animation(.easeInOut(duration: 0.36).delay(showsPlaceholder ? 0.22 : 0.08), value: showsPlaceholder)
             }
             .overlay {
                 if let url = wish.imageURLs.first {

@@ -93,13 +93,14 @@ struct OnboardingView: View {
     init(backend: any Backend, done: @escaping () -> Void) {
         self.backend = backend
         self.done = done
-        _name = State(initialValue: backend.currentUser?.displayName ?? "")
+        _name = State(initialValue: (backend.currentUser?.displayName ?? "").clipped(to: TextLimits.name))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             Text(L("onboarding_name")).textStyle(.displayMedium).foregroundStyle(AppColor.ink)
             AppTextField(L("settings_name"), text: $name).textContentType(.givenName)
+                .characterLimit(TextLimits.name, text: $name)
             Text(L("onboarding_birthday")).textStyle(.displayMedium).foregroundStyle(AppColor.ink).padding(.top, Space.s)
             Text(L("onboarding_birthday_hint")).textStyle(.callout).foregroundStyle(AppColor.inkMuted)
             DatePicker(L("date_pick"), selection: $birthday, in: ...Date.now, displayedComponents: .date)
@@ -152,6 +153,7 @@ struct SettingsView: View {
         Form {
             Section(L("settings_profile")) {
                 TextField(L("settings_name"), text: $name)
+                    .characterLimit(TextLimits.name, text: $name)
                 TextField(L("about_size_clothing"), text: binding(\.clothingSize))
                 TextField(L("about_size_shoes"), text: binding(\.shoeSize))
                 TextField(L("about_size_ring"), text: binding(\.ringSize))

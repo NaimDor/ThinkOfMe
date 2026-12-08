@@ -187,7 +187,7 @@ struct WishDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
                 WrapStage(isWrapped: model.myClaim != nil) {
-                    WishImage(wish: wish, symbolSize: 110)
+                    WishImage(wish: wish, symbolSize: 110, showsPlaceholder: model.myClaim == nil)
                 }
                 .frame(height: 320)
                 .padding(.bottom, Space.xs)

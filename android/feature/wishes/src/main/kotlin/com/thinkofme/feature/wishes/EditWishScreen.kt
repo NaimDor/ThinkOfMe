@@ -54,7 +54,9 @@ import com.thinkofme.core.designsystem.theme.AppTheme
 import com.thinkofme.core.model.ALL_CIRCLES
 import com.thinkofme.core.model.CircleKind
 import com.thinkofme.core.model.Priority
+import com.thinkofme.core.model.TextLimits
 import com.thinkofme.core.model.WishKind
+import com.thinkofme.core.model.clip
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.priorityLabel
 
@@ -137,7 +139,7 @@ fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () ->
 
                 AppTextField(
                     value = draft.title,
-                    onValueChange = { if (it.length <= 140) vm.update { copy(title = it) } },
+                    onValueChange = { vm.update { copy(title = it.clip(TextLimits.WISH_TITLE)) } },
                     label = stringResource(R.string.field_title),
                     loading = gathering,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
@@ -155,7 +157,7 @@ fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () ->
                         )
                         AppTextField(
                             value = draft.store,
-                            onValueChange = { vm.update { copy(store = it.take(120)) } },
+                            onValueChange = { vm.update { copy(store = it.clip(TextLimits.STORE)) } },
                             label = stringResource(R.string.field_store),
                             loading = gathering,
                             modifier = Modifier.weight(1f),
@@ -164,7 +166,7 @@ fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () ->
                 }
                 AppTextField(
                     value = draft.note,
-                    onValueChange = { vm.update { copy(note = it.take(1000)) } },
+                    onValueChange = { vm.update { copy(note = it.clip(TextLimits.WISH_NOTE)) } },
                     label = stringResource(R.string.field_note),
                     loading = gathering,
                     placeholder = stringResource(R.string.field_note_hint),

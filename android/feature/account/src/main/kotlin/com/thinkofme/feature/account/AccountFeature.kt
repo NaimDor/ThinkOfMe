@@ -74,6 +74,8 @@ import com.thinkofme.core.model.AboutMe
 import com.thinkofme.core.model.Holidays
 import com.thinkofme.core.model.Occasion
 import com.thinkofme.core.model.OccasionKind
+import com.thinkofme.core.model.TextLimits
+import com.thinkofme.core.model.clip
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.holidayName
 import com.thinkofme.core.ui.mediumDate
@@ -166,10 +168,10 @@ class OnboardingViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val occasions: OccasionRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(OnboardingUiState(name = auth.session.value?.displayName.orEmpty()))
+    private val _state = MutableStateFlow(OnboardingUiState(name = auth.session.value?.displayName.orEmpty().clip(TextLimits.NAME)))
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
 
-    fun setName(name: String) = _state.update { it.copy(name = name.take(60)) }
+    fun setName(name: String) = _state.update { it.copy(name = name.clip(TextLimits.NAME)) }
     fun setBirthday(date: LocalDate) = _state.update { it.copy(birthday = date) }
 
     fun finish() {
@@ -311,16 +313,16 @@ fun SettingsScreen(onBack: () -> Unit, onPrivacyOptions: (() -> Unit)?) {
             verticalArrangement = Arrangement.spacedBy(AppSpace.m),
         ) {
             Text(stringResource(R.string.settings_profile), style = AppTheme.type.title, color = AppTheme.colors.ink, modifier = Modifier.padding(top = AppSpace.s))
-            AppTextField(state.name, { v -> vm.edit { copy(name = v.take(60)) } }, stringResource(R.string.settings_name))
+            AppTextField(state.name, { v -> vm.edit { copy(name = v.clip(TextLimits.NAME)) } }, stringResource(R.string.settings_name))
             Text(stringResource(R.string.about_me), style = AppTheme.type.overline, color = AppTheme.colors.accentText)
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpace.s)) {
-                AppTextField(state.about.clothingSize.orEmpty(), { v -> vm.edit { copy(about = about.copy(clothingSize = v.take(20))) } }, stringResource(R.string.about_size_clothing), Modifier.weight(1f))
-                AppTextField(state.about.shoeSize.orEmpty(), { v -> vm.edit { copy(about = about.copy(shoeSize = v.take(20))) } }, stringResource(R.string.about_size_shoes), Modifier.weight(1f))
-                AppTextField(state.about.ringSize.orEmpty(), { v -> vm.edit { copy(about = about.copy(ringSize = v.take(20))) } }, stringResource(R.string.about_size_ring), Modifier.weight(1f))
+                AppTextField(state.about.clothingSize.orEmpty(), { v -> vm.edit { copy(about = about.copy(clothingSize = v.clip(20))) } }, stringResource(R.string.about_size_clothing), Modifier.weight(1f))
+                AppTextField(state.about.shoeSize.orEmpty(), { v -> vm.edit { copy(about = about.copy(shoeSize = v.clip(20))) } }, stringResource(R.string.about_size_shoes), Modifier.weight(1f))
+                AppTextField(state.about.ringSize.orEmpty(), { v -> vm.edit { copy(about = about.copy(ringSize = v.clip(20))) } }, stringResource(R.string.about_size_ring), Modifier.weight(1f))
             }
-            AppTextField(state.about.favoriteColors.orEmpty(), { v -> vm.edit { copy(about = about.copy(favoriteColors = v.take(120))) } }, stringResource(R.string.about_colors))
-            AppTextField(state.about.allergies.orEmpty(), { v -> vm.edit { copy(about = about.copy(allergies = v.take(120))) } }, stringResource(R.string.about_allergies))
-            AppTextField(state.about.dontBuy.orEmpty(), { v -> vm.edit { copy(about = about.copy(dontBuy = v.take(200))) } }, stringResource(R.string.about_dont_buy), singleLine = false, minLines = 2)
+            AppTextField(state.about.favoriteColors.orEmpty(), { v -> vm.edit { copy(about = about.copy(favoriteColors = v.clip(120))) } }, stringResource(R.string.about_colors))
+            AppTextField(state.about.allergies.orEmpty(), { v -> vm.edit { copy(about = about.copy(allergies = v.clip(120))) } }, stringResource(R.string.about_allergies))
+            AppTextField(state.about.dontBuy.orEmpty(), { v -> vm.edit { copy(about = about.copy(dontBuy = v.clip(200))) } }, stringResource(R.string.about_dont_buy), singleLine = false, minLines = 2)
             PrimaryButton(if (state.saved) stringResource(R.string.action_done) else stringResource(R.string.action_save), vm::save, Modifier.fillMaxWidth(), loading = state.saving, enabled = state.name.isNotBlank())
             if (state.saveFailed) Text(stringResource(R.string.error_generic), style = AppTheme.type.caption, color = AppTheme.colors.danger)
 

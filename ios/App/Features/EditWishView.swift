@@ -218,13 +218,16 @@ struct EditWishView: View {
                     }
 
                     AppTextField(L("field_title"), text: $model.draft.title, isLoading: model.gathering)
+                        .characterLimit(TextLimits.wishTitle, text: $model.draft.title)
                     if model.draft.kind == .product {
                         HStack(alignment: .top, spacing: Space.s) {
                             AppTextField(L("field_price"), text: $model.draft.priceText, isLoading: model.gathering).keyboardType(.decimalPad)
                             AppTextField(L("field_store"), text: $model.draft.store, isLoading: model.gathering)
+                                .characterLimit(TextLimits.store, text: $model.draft.store)
                         }
                     }
                     AppTextField(L("field_note"), text: $model.draft.note, placeholder: L("field_note_hint"), axis: .vertical, isLoading: model.gathering)
+                        .characterLimit(TextLimits.wishNote, text: $model.draft.note)
 
                     section(L("how_much")) {
                         FlowLayout(spacing: Space.xs) {

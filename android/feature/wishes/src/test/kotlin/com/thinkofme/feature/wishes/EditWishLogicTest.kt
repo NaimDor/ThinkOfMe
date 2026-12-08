@@ -1,6 +1,7 @@
 package com.thinkofme.feature.wishes
 
 import com.thinkofme.core.model.ALL_CIRCLES
+import com.thinkofme.core.model.clip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -42,6 +43,24 @@ class EditWishLogicTest {
         assertEquals("KSP", merged.store)
         assertEquals("Black", merged.note)
         assertEquals("", merged.url)
+    }
+
+    @Test
+    fun `filled-in text fits what the server accepts`() {
+        val details = com.thinkofme.core.data.PhotoDetails(isProduct = true, title = "T".repeat(200), store = "S".repeat(130), note = "N".repeat(1200))
+        val merged = EditWishViewModel.mergePhotoDetails(com.thinkofme.core.model.WishDraft(), details)
+        assertEquals(140, merged.title.length)
+        assertEquals(120, merged.store.length)
+        assertEquals(1000, merged.note.length)
+        assertEquals(true, merged.isValid)
+    }
+
+    @Test
+    fun `clipping never cuts an emoji in half`() {
+        assertEquals("ab", "ab".clip(5))
+        assertEquals("ab", "abc".clip(2))
+        assertEquals("a", "a\uD83C\uDF81".clip(2))
+        assertEquals("a\uD83C\uDF81", "a\uD83C\uDF81b".clip(3))
     }
 
     @Test

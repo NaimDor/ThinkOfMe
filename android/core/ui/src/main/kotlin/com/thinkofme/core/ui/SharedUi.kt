@@ -1,5 +1,8 @@
 package com.thinkofme.core.ui
 
+import android.text.format.DateFormat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,11 +47,14 @@ import com.thinkofme.core.model.UpcomingOccasion
 import com.thinkofme.core.model.Wish
 import com.thinkofme.core.model.WishKind
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 @Composable
 @ReadOnlyComposable
@@ -94,20 +101,39 @@ fun occasionTitle(upcoming: UpcomingOccasion, meId: String?): String {
     return stringResource(R.string.occasion_possessive, name, occasionKindName(occasion.kind))
 }
 
+/** "Saturday, November 28" in the US, "Saturday 28 November" in the UK, "שבת, 28 בנובמבר" in Hebrew. */
 @Composable
 @ReadOnlyComposable
-fun longDate(date: java.time.LocalDate): String =
-    date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", currentLocale()))
+fun longDate(date: LocalDate): String = date.formatLocalized("EEEEdMMMM", "EEEE, d MMMM", currentLocale())
+
+/** "Nov 28" in the US, "28 Nov" elsewhere. */
+@Composable
+@ReadOnlyComposable
+fun shortDate(date: LocalDate): String = date.formatLocalized("dMMM", "d MMM", currentLocale())
 
 @Composable
 @ReadOnlyComposable
-fun shortDate(date: java.time.LocalDate): String =
-    date.format(DateTimeFormatter.ofPattern("d MMM", currentLocale()))
+fun mediumDate(date: LocalDate): String {
+    val locale = currentLocale()
+    return runCatching { date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).withDecimalStyle(DecimalStyle.of(locale))) }
+        .getOrElse { date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
+}
 
-@Composable
-@ReadOnlyComposable
-fun mediumDate(date: java.time.LocalDate): String =
-    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(currentLocale()))
+private val dateFormatters = ConcurrentHashMap<Pair<Locale, String>, DateTimeFormatter>()
+
+/**
+ * Formats [this] with the locale's own order, words and digits for [skeleton]
+ * (Arabic-Indic digits in Arabic, as the app's plurals use), falling back to
+ * the fixed [fallback] pattern should the locale's pattern not parse.
+ */
+fun LocalDate.formatLocalized(skeleton: String, fallback: String, locale: Locale): String = runCatching {
+    format(
+        dateFormatters.getOrPut(locale to skeleton) {
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+                .withDecimalStyle(DecimalStyle.of(locale))
+        },
+    )
+}.getOrElse { format(DateTimeFormatter.ofPattern(fallback, locale)) }
 
 @Composable
 @ReadOnlyComposable
@@ -148,17 +174,26 @@ fun PersonAvatar(person: Person?, modifier: Modifier = Modifier, size: Dp = 46.d
 
 /** A wish's photo, or a calm tinted tile with a line icon when there is none. */
 @Composable
-fun WishImage(wish: Wish, modifier: Modifier = Modifier, iconSize: Dp = 44.dp) {
+fun WishImage(wish: Wish, modifier: Modifier = Modifier, iconSize: Dp = 44.dp, showPlaceholder: Boolean = true) {
+    // The gift glyph stands in for a missing photo; it fades away when the
+    // wish is wrapped, so it never peeks out from behind the ribbon and bow.
+    val placeholderAlpha by animateFloatAsState(
+        if (showPlaceholder) 1f else 0f,
+        tween(durationMillis = 360, delayMillis = if (showPlaceholder) 220 else 80),
+        label = "placeholder",
+    )
     Box(
         modifier.clip(RoundedCornerShape(AppRadius.l)).background(AppTheme.colors.surfaceMuted),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            if (wish.kind == WishKind.IDEA) AppIcons.Idea else AppIcons.Gift,
-            contentDescription = null,
-            tint = AppTheme.colors.inkMuted.copy(alpha = 0.6f),
-            modifier = Modifier.size(iconSize),
-        )
+        if (placeholderAlpha > 0f) {
+            Icon(
+                if (wish.kind == WishKind.IDEA) AppIcons.Idea else AppIcons.Gift,
+                contentDescription = null,
+                tint = AppTheme.colors.inkMuted.copy(alpha = 0.6f * placeholderAlpha),
+                modifier = Modifier.size(iconSize),
+            )
+        }
         wish.imageUrls.firstOrNull()?.let { url ->
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

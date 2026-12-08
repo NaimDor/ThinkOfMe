@@ -70,6 +70,8 @@ import com.thinkofme.core.designsystem.theme.AppTheme
 import com.thinkofme.core.model.Circle
 import com.thinkofme.core.model.CircleKind
 import com.thinkofme.core.model.Person
+import com.thinkofme.core.model.TextLimits
+import com.thinkofme.core.model.clip
 import com.thinkofme.core.ui.PersonAvatar
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.ads.InlineBanner
@@ -291,7 +293,7 @@ private fun ManageCircleSheet(
         Text(circle.name, style = AppTheme.type.title, color = AppTheme.colors.ink)
         if (isAdmin) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpace.s)) {
-                AppTextField(name, { name = it.take(60) }, label = stringResource(R.string.circle_name), modifier = Modifier.weight(1f),
+                AppTextField(name, { name = it.clip(TextLimits.CIRCLE_NAME) }, label = stringResource(R.string.circle_name), modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                 SecondaryButton(stringResource(R.string.circle_rename), { onRename(name.trim()) }, enabled = name.isNotBlank() && name.trim() != circle.name)
             }
@@ -344,7 +346,7 @@ private fun CreateCircleSheet(onCreate: (String, CircleKind) -> Unit) {
             ChoiceChip(stringResource(R.string.circle_pair), kind == CircleKind.PAIR, { kind = CircleKind.PAIR }, icon = AppIcons.Heart)
             ChoiceChip(stringResource(R.string.circle_group), kind == CircleKind.GROUP, { kind = CircleKind.GROUP }, icon = AppIcons.People)
         }
-        AppTextField(name, { name = it.take(60) }, label = stringResource(R.string.circle_name), placeholder = stringResource(R.string.circle_name_hint),
+        AppTextField(name, { name = it.clip(TextLimits.CIRCLE_NAME) }, label = stringResource(R.string.circle_name), placeholder = stringResource(R.string.circle_name_hint),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         PrimaryButton(stringResource(R.string.invite), { onCreate(name.trim(), kind) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank(), leadingIcon = AppIcons.Share)
     }

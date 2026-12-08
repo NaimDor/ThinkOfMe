@@ -192,7 +192,7 @@ struct AddOccasionSheet: View {
                             ChoiceChip(person.displayName, isSelected: personId == person.id) { personId = person.id }
                         }
                     }
-                    if kind != .birthday { AppTextField(L("date_title"), text: $title) }
+                    if kind != .birthday { AppTextField(L("date_title"), text: $title).characterLimit(TextLimits.occasionTitle, text: $title) }
                     DatePicker(L("date_pick"), selection: $date, displayedComponents: .date)
                         .textStyle(.body).tint(AppColor.accent)
                     Toggle(L("date_yearly"), isOn: $yearly).textStyle(.body).tint(AppColor.accent)

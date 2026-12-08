@@ -32,6 +32,9 @@ describe("cleanPhotoInfo", () => {
     expect(out.url).toBeNull();
     expect(out.barcode).toBe("4901780123456");
   });
+  it("keeps the title within what a wish can hold", () => {
+    expect(cleanPhotoInfo({ ...base, title: "x".repeat(200) }).title).toHaveLength(140);
+  });
   it("keeps good values", () => {
     const out = cleanPhotoInfo({ ...base, priceAmount: 349.9, priceCurrency: "USD", url: "https://example.com/p/1" });
     expect(out.priceAmount).toBe(349.9);

@@ -72,7 +72,9 @@ import com.thinkofme.core.model.Holidays
 import com.thinkofme.core.model.Occasion
 import com.thinkofme.core.model.OccasionKind
 import com.thinkofme.core.model.Person
+import com.thinkofme.core.model.TextLimits
 import com.thinkofme.core.model.UpcomingOccasion
+import com.thinkofme.core.model.clip
 import com.thinkofme.core.ui.PersonAvatar
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.ads.InlineBanner
@@ -271,7 +273,7 @@ private fun AddOccasionSheet(
             }
         }
         if (kind != OccasionKind.BIRTHDAY) {
-            AppTextField(title, { title = it.take(80) }, stringResource(R.string.date_title), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+            AppTextField(title, { title = it.clip(TextLimits.OCCASION_TITLE) }, stringResource(R.string.date_title), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
         }
         SecondaryButton(date?.let { mediumDate(it) } ?: stringResource(R.string.date_pick), { picking = true }, Modifier.fillMaxWidth(), leadingIcon = AppIcons.Calendar)
         Row(verticalAlignment = Alignment.CenterVertically) {

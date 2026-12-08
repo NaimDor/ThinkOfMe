@@ -118,6 +118,24 @@ import Testing
         #expect(merged.url.isEmpty)
     }
 
+    @Test func filledInTextFitsWhatTheServerAccepts() {
+        let details = PhotoDetails(isProduct: true, title: String(repeating: "T", count: 200),
+                                   store: String(repeating: "S", count: 130), note: String(repeating: "N", count: 1200))
+        let merged = WishDraft().merging(details)
+        #expect(merged.title.count == TextLimits.wishTitle)
+        #expect(merged.store.count == TextLimits.store)
+        #expect(merged.note.count == TextLimits.wishNote)
+        #expect(merged.isValid)
+    }
+
+    @Test func clippingNeverCutsACharacterInHalf() {
+        #expect("ab".clipped(to: 5) == "ab")
+        #expect("abc".clipped(to: 2) == "ab")
+        #expect("a🎁".clipped(to: 2) == "a")
+        #expect("a🎁b".clipped(to: 3) == "a🎁")
+        #expect("e\u{301}x".clipped(to: 1) == "")
+    }
+
     @Test func brandAndModelStandInForTitle() {
         let merged = WishDraft().merging(PhotoDetails(isProduct: true, brand: "Hario", model: "V60"))
         #expect(merged.title == "Hario V60")

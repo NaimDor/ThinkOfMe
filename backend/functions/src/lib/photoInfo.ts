@@ -60,7 +60,7 @@ export function cleanPhotoInfo(info: PhotoInfo): PhotoInfo {
   const currency = text(info.priceCurrency, 3)?.toUpperCase() ?? null;
   return {
     ...info,
-    title: text(info.title, 200),
+    title: text(info.title, 140), // a wish title holds at most 140 characters (firestore.rules)
     brand: text(info.brand, 80),
     model: text(info.model, 80),
     category: text(info.category, 60),

@@ -233,7 +233,7 @@ fun WishScreen(
             )
             Column(Modifier.padding(horizontal = AppSpace.l), verticalArrangement = Arrangement.spacedBy(AppSpace.s)) {
                 WrapStage(wrapped = wrapped, modifier = Modifier.fillMaxWidth().height(320.dp)) {
-                    WishImage(wish, Modifier.fillMaxSize(), iconSize = 120.dp)
+                    WishImage(wish, Modifier.fillMaxSize(), iconSize = 120.dp, showPlaceholder = !wrapped)
                 }
                 Spacer(Modifier.height(AppSpace.xs))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpace.xs)) {

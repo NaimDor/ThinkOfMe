@@ -96,6 +96,31 @@ public struct Wish: Identifiable, Equatable, Sendable {
     }
 }
 
+/// The longest text the server accepts for each field (backend/firestore.rules).
+public enum TextLimits {
+    public static let name = 60
+    public static let circleName = 60
+    public static let wishTitle = 140
+    public static let store = 120
+    public static let wishNote = 1000
+    public static let occasionTitle = 80
+}
+
+extension String {
+    /// At most `max` UTF-16 units (how Android counts, never more than the server counts),
+    /// without cutting an emoji or an accented letter in half.
+    public func clipped(to max: Int) -> String {
+        guard utf16.count > max else { return self }
+        var used = 0
+        for index in indices {
+            let width = self[index].utf16.count
+            if used + width > max { return String(self[..<index]) }
+            used += width
+        }
+        return self
+    }
+}
+
 /// What the user edits when adding or changing a wish.
 public struct WishDraft: Equatable, Sendable {
     public var title = ""
@@ -120,7 +145,7 @@ public struct WishDraft: Equatable, Sendable {
 
     public var isValid: Bool {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmed.isEmpty && trimmed.count <= 140
+        return !trimmed.isEmpty && trimmed.count <= TextLimits.wishTitle
     }
 
     public var price: Money? {
@@ -297,14 +322,14 @@ extension WishDraft {
     public func merging(_ details: PhotoDetails) -> WishDraft {
         var draft = self
         let fallbackTitle = [details.brand, details.model].compactMap { $0 }.joined(separator: " ")
-        if draft.title.isEmpty { draft.title = details.title ?? fallbackTitle }
+        if draft.title.isEmpty { draft.title = (details.title ?? fallbackTitle).clipped(to: TextLimits.wishTitle) }
         if draft.priceText.isEmpty, let price = details.price {
             draft.priceText = WishDraft.format(price.amount)
             draft.currency = price.currency
         }
-        if draft.store.isEmpty { draft.store = details.store ?? "" }
+        if draft.store.isEmpty { draft.store = (details.store ?? "").clipped(to: TextLimits.store) }
         if draft.url.isEmpty { draft.url = details.url?.absoluteString ?? "" }
-        if draft.note.isEmpty { draft.note = details.note ?? "" }
+        if draft.note.isEmpty { draft.note = (details.note ?? "").clipped(to: TextLimits.wishNote) }
         return draft
     }
 }
@@ -376,14 +401,14 @@ extension WishDraft {
     /// Fills empty fields from a link preview. Anything the user typed wins.
     public func merging(_ link: LinkPreview) -> WishDraft {
         var draft = self
-        if draft.title.isEmpty { draft.title = link.title ?? "" }
+        if draft.title.isEmpty { draft.title = (link.title ?? "").clipped(to: TextLimits.wishTitle) }
         if draft.imageURLs.isEmpty { draft.imageURLs = Array(link.imageURLs.prefix(4)) }
         if draft.priceText.isEmpty, let price = link.price {
             draft.priceText = WishDraft.format(price.amount)
             draft.currency = price.currency
         }
-        if draft.store.isEmpty { draft.store = link.siteName ?? "" }
-        if draft.note.isEmpty { draft.note = link.note ?? "" }
+        if draft.store.isEmpty { draft.store = (link.siteName ?? "").clipped(to: TextLimits.store) }
+        if draft.note.isEmpty { draft.note = (link.note ?? "").clipped(to: TextLimits.wishNote) }
         return draft
     }
 }

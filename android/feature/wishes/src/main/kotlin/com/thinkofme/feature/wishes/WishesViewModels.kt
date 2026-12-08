@@ -16,10 +16,12 @@ import com.thinkofme.core.model.ALL_CIRCLES
 import com.thinkofme.core.model.Circle
 import com.thinkofme.core.model.Claim
 import com.thinkofme.core.model.Person
+import com.thinkofme.core.model.TextLimits
 import com.thinkofme.core.model.UpcomingOccasion
 import com.thinkofme.core.model.Wish
 import com.thinkofme.core.model.WishDraft
 import com.thinkofme.core.model.WishStatus
+import com.thinkofme.core.model.clip
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -436,12 +438,12 @@ class EditWishViewModel @Inject constructor(
         fun mergeLink(draft: WishDraft, link: com.thinkofme.core.data.LinkPreview): WishDraft {
             val takePrice = draft.priceText.isBlank() && link.priceAmount != null
             return draft.copy(
-                title = draft.title.ifBlank { link.title.orEmpty() },
+                title = draft.title.ifBlank { link.title.orEmpty().clip(TextLimits.WISH_TITLE) },
                 imageUrls = draft.imageUrls.ifEmpty { link.imageUrls.take(4) },
                 priceText = if (takePrice) formatAmount(link.priceAmount!!) else draft.priceText,
                 currency = if (takePrice) link.priceCurrency ?: draft.currency else draft.currency,
-                store = draft.store.ifBlank { link.siteName.orEmpty() },
-                note = draft.note.ifBlank { link.note.orEmpty() },
+                store = draft.store.ifBlank { link.siteName.orEmpty().clip(TextLimits.STORE) },
+                note = draft.note.ifBlank { link.note.orEmpty().clip(TextLimits.WISH_NOTE) },
             )
         }
 
@@ -450,12 +452,12 @@ class EditWishViewModel @Inject constructor(
             val title = details.title ?: listOfNotNull(details.brand, details.model).joinToString(" ").ifBlank { null }
             val takePrice = draft.priceText.isBlank() && details.priceAmount != null
             return draft.copy(
-                title = draft.title.ifBlank { title.orEmpty() },
+                title = draft.title.ifBlank { title.orEmpty().clip(TextLimits.WISH_TITLE) },
                 priceText = if (takePrice) formatAmount(details.priceAmount!!) else draft.priceText,
                 currency = if (takePrice) details.priceCurrency ?: draft.currency else draft.currency,
-                store = draft.store.ifBlank { details.store.orEmpty() },
+                store = draft.store.ifBlank { details.store.orEmpty().clip(TextLimits.STORE) },
                 url = draft.url.ifBlank { details.url.orEmpty() },
-                note = draft.note.ifBlank { details.note.orEmpty() },
+                note = draft.note.ifBlank { details.note.orEmpty().clip(TextLimits.WISH_NOTE) },
             )
         }
 

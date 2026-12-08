@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -244,7 +245,7 @@ fun CountdownRing(
             Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = ((pop.value - 0.7f) / 0.2f).coerceIn(0f, 1f) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(days.toString(), style = AppTheme.type.displayMedium.copy(fontSize = AppTheme.type.displayMedium.fontSize * 0.92f), color = colors.ink)
+            Text(String.format(LocalConfiguration.current.locales[0], "%d", days), style = AppTheme.type.displayMedium.copy(fontSize = AppTheme.type.displayMedium.fontSize * 0.92f), color = colors.ink)
             Text(label, style = AppTheme.type.tab, color = colors.inkMuted)
         }
     }

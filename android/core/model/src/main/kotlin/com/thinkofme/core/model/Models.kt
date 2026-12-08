@@ -81,6 +81,23 @@ data class Wish(
     val createdAtMillis: Long = 0L,
 )
 
+/** The longest text the server accepts for each field (backend/firestore.rules). */
+object TextLimits {
+    const val NAME = 60
+    const val CIRCLE_NAME = 60
+    const val WISH_TITLE = 140
+    const val STORE = 120
+    const val WISH_NOTE = 1000
+    const val OCCASION_TITLE = 80
+}
+
+/** The first [max] characters, without cutting an emoji in half. Same rule as String.clipped on iOS. */
+fun String.clip(max: Int): String {
+    if (length <= max) return this
+    val end = if (max > 0 && Character.isHighSurrogate(this[max - 1])) max - 1 else max
+    return substring(0, end.coerceAtLeast(0))
+}
+
 /** Fields the user edits when adding or changing a wish. */
 data class WishDraft(
     val title: String = "",
@@ -94,7 +111,7 @@ data class WishDraft(
     val priority: Priority = Priority.LOVE,
     val visibleCircleIds: List<String> = emptyList(),
 ) {
-    val isValid: Boolean get() = title.isNotBlank() && title.length <= 140
+    val isValid: Boolean get() = title.isNotBlank() && title.length <= TextLimits.WISH_TITLE
 
     /** The typed price as a number, or null when there is none (see [parsePrice]). */
     val priceAmount: Double? get() = parsePrice(priceText)
