@@ -94,12 +94,13 @@ describe("messages", () => {
 
   it("renders every template in every language without leftover placeholders", () => {
     for (const locale of ["en", "he", "ar", "ru"] as const) {
-      for (const key of ["selfUpcoming", "othersUpcoming", "othersToday", "claimedWishChanged", "claimedWishRemoved"] as const) {
+      for (const key of ["selfUpcoming", "othersUpcoming", "othersToday", "claimedWishChanged", "claimedWishRemoved", "claimedWishReceived"] as const) {
         const message = render(key, locale, { name: "Maya", days: 7, occasion: occasionName("birthday", locale), wish: "Headphones" });
         expect(message.title + message.body).not.toMatch(/[{}]/);
       }
     }
     expect(render("othersUpcoming", "en", { name: "Maya", days: 7, occasion: "birthday" }).title).toBe("Maya's birthday is in 7 days");
+    expect(render("claimedWishReceived", "en", { name: "Maya", wish: "Headphones" }).body).toBe('Maya got "Headphones".');
     expect(render("othersUpcoming", "he", { name: "מאיה", days: 7, occasion: occasionName("birthday", "he") }).title).toBe(
       "יום ההולדת של מאיה בעוד 7 ימים",
     );

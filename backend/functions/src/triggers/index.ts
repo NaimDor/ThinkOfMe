@@ -87,9 +87,12 @@ export const onWishWritten = onDocumentWritten({ document: "wishes/{wishId}", re
   const claims = await db.collection("claims").where("wishId", "==", wishId).get();
   if (claims.empty) return;
   const ownerName = await displayName(String(after.ownerId));
+  // The owner tapped "I got this" (often for the very gift a buyer gave): say so, rather than
+  // "it changed, take a look before you buy".
+  const key = before.status === "active" && after.status === "received" ? "claimedWishReceived" : "claimedWishChanged";
   await Promise.all(
     claims.docs.map((claim) =>
-      notifyUser(String(claim.get("claimerId")), "claimedWishChanged", () => ({ name: ownerName, wish: String(after.title) }), {
+      notifyUser(String(claim.get("claimerId")), key, () => ({ name: ownerName, wish: String(after.title) }), {
         threadId: `wish_${wishId}`,
         screen: "wish",
         wishId,

@@ -55,6 +55,12 @@ const TEMPLATES = {
     ar: { title: "تمت إزالة أمنية ستشتريها", body: "أزال {name} \"{wish}\" من قائمته." },
     ru: { title: "Желание, которое вы дарите, удалено", body: "{name} удалил(а) «{wish}» из списка." },
   },
+  claimedWishReceived: {
+    en: { title: "A wish you're getting was received", body: "{name} got \"{wish}\"." },
+    he: { title: "משאלה שאתם קונים התקבלה", body: "{name} קיבלו את \"{wish}\"." },
+    ar: { title: "تم استلام أمنية ستشتريها", body: "حصل {name} على \"{wish}\"." },
+    ru: { title: "Желание, которое вы дарите, получено", body: "{name} получил(а) «{wish}»." },
+  },
   holidaySelf: {
     en: { title: "{holiday} is {inDays}", body: "Add a few wishes so your people know what would make you smile." },
     he: { title: "{holiday} {inDays}", body: "הוסיפו כמה משאלות, כדי שהאנשים שלכם ידעו מה ישמח אתכם." },
