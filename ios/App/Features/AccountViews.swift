@@ -215,7 +215,7 @@ struct SettingsView: View {
             }
             Section {
                 if let privacyOptions { Button(L("settings_privacy_ads"), action: privacyOptions) }
-                Button(L("settings_sign_out")) { try? backend.signOut() }
+                Button(L("settings_sign_out")) { Task { try? await backend.signOut() } }
                 if deleting {
                     ProgressView()
                 } else {

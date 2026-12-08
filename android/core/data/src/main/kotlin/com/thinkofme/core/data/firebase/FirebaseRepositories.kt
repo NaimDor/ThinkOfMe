@@ -17,6 +17,7 @@ import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.snapshots
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.functions
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.storage.storage
 import com.thinkofme.core.data.AuthRepository
 import com.thinkofme.core.data.CircleRepository
@@ -213,6 +214,7 @@ private suspend fun Task<Void>.committed() {
 }
 
 private const val WRITE_CONFIRM_MS = 5_000L
+private const val SIGN_OUT_CLEANUP_MS = 3_000L
 
 // ---------- repositories ----------
 
@@ -228,7 +230,25 @@ class FirebaseAuthRepository @Inject constructor(firebaseSession: FirebaseSessio
 
     override suspend fun signInWithDemoData() = error("Demo data is only available in demo builds.")
 
-    override suspend fun signOut() = Firebase.auth.signOut()
+    /**
+     * The phone stops getting the account's notifications: its push registration leaves the
+     * account before signing out (the next sign-in adds it to whoever signs in). On a shared
+     * phone the next person would otherwise see the last one's reminders and gift updates.
+     * Offline (or without Google Play services) sign-out goes ahead after a short wait.
+     */
+    override suspend fun signOut() {
+        val uid = Firebase.auth.currentUser?.uid
+        if (uid != null) {
+            runCatching {
+                withTimeoutOrNull(SIGN_OUT_CLEANUP_MS) {
+                    val token = FirebaseMessaging.getInstance().token.await()
+                    firestore().collection("users").document(uid).collection("devices")
+                        .document(token.takeLast(40).replace('/', '_')).delete().await()
+                }
+            }
+        }
+        Firebase.auth.signOut()
+    }
 
     override suspend fun deleteAccount() {
         functions().getHttpsCallable("deleteAccount").call().await()

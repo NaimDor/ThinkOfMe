@@ -16,7 +16,7 @@ public protocol Backend: AnyObject {
     func signInWithGoogle(idToken: String, accessToken: String) async throws
     func signInWithApple(idToken: String, rawNonce: String, fullName: PersonNameComponents?) async throws
     func signInWithDemoData() async throws
-    func signOut() throws
+    func signOut() async throws
     func deleteAccount() async throws
 
     // Profiles

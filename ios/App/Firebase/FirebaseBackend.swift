@@ -3,6 +3,7 @@ import DesignSystem
 import FirebaseAuth
 import FirebaseFirestore
 import FirebaseFunctions
+import FirebaseMessaging
 import FirebaseStorage
 import Foundation
 
@@ -34,7 +35,9 @@ final class FirebaseBackend: Backend {
     /// connection is back, so a save mustn't spin until then. An error the server returns in time
     /// is thrown as before; a later one is reported. Reservations, and writes a server call depends
     /// on right after (a new circle's invite), still wait for the server. Same as Android.
-    private func committed(_ action: String, _ write: (@escaping @Sendable (Error?) -> Void) -> Void) async throws {
+    private func committed(
+        _ action: String, within seconds: TimeInterval = 5, _ write: (@escaping @Sendable (Error?) -> Void) -> Void
+    ) async throws {
         let gate = OnceGate()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             write { error in
@@ -44,7 +47,7 @@ final class FirebaseBackend: Backend {
                     report(error, "\(action) (sent later)")
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 if gate.claim() { continuation.resume() }
             }
         }
@@ -109,7 +112,17 @@ final class FirebaseBackend: Backend {
 
     func signInWithDemoData() async throws {}
 
-    func signOut() throws { try Auth.auth().signOut() }
+    /// The phone stops getting the account's notifications: its push registration leaves the
+    /// account before signing out (the next sign-in adds it to whoever signs in). On a shared
+    /// phone the next person would otherwise see the last one's reminders and gift updates.
+    /// Offline, sign-out goes ahead after a short wait. Same as Android.
+    func signOut() async throws {
+        if let uid, let token = Messaging.messaging().fcmToken {
+            let device = db.collection("users").document(uid).collection("devices").document(String(token.suffix(40)))
+            try? await committed("signOut", within: 3) { device.delete(completion: $0) }
+        }
+        try Auth.auth().signOut()
+    }
 
     func deleteAccount() async throws {
         _ = try await functions.httpsCallable("deleteAccount").call()

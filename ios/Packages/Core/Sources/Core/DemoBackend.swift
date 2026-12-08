@@ -100,7 +100,7 @@ public final class DemoBackend: Backend {
         try await Task.sleep(for: .milliseconds(250))
         user = SessionUser(id: meId, displayName: peopleById[meId]?.displayName ?? "Dana", email: nil)
     }
-    public func signOut() throws { user = nil }
+    public func signOut() async throws { user = nil }
     public func deleteAccount() async throws { user = nil }
 
     // MARK: Profiles
