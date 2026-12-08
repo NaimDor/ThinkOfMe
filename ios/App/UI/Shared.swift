@@ -131,8 +131,9 @@ struct WishImage: View {
             }
             .overlay {
                 if let url = wish.imageURLs.first {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() }
+                    // Fades in as it arrives instead of popping in.
+                    AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
+                        if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
                     }
                 }
             }

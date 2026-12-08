@@ -29,6 +29,27 @@ final class FirebaseBackend: Backend {
         return uid
     }
 
+    /// Waits for the server to confirm a write, but at most 5 seconds. Offline, Firestore applies
+    /// the write to its local cache at once (every screen shows it) and sends it when the
+    /// connection is back, so a save mustn't spin until then. An error the server returns in time
+    /// is thrown as before; a later one is reported. Reservations, and writes a server call depends
+    /// on right after (a new circle's invite), still wait for the server. Same as Android.
+    private func committed(_ action: String, _ write: (@escaping @Sendable (Error?) -> Void) -> Void) async throws {
+        let gate = OnceGate()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            write { error in
+                if gate.claim() {
+                    if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+                } else if let error {
+                    report(error, "\(action) (sent later)")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                if gate.claim() { continuation.resume() }
+            }
+        }
+    }
+
     // MARK: Streams
 
     /// Turns a Firestore query or document listener into an AsyncStream.
@@ -219,11 +240,11 @@ final class FirebaseBackend: Backend {
         var data: [String: Any] = ["displayName": displayName, "aboutMe": about, "updatedAt": FieldValue.serverTimestamp()]
         let exists = try await ref.getDocument().exists
         if exists {
-            try await ref.updateData(data)
+            try await committed("saveProfile") { ref.updateData(data, completion: $0) }
         } else {
             data["createdAt"] = FieldValue.serverTimestamp()
             data["hue"] = PersonHue.index(for: uid)
-            try await ref.setData(data)
+            try await committed("saveProfile") { ref.setData(data, completion: $0) }
         }
         Telemetry.event("profile_save", ["first": !exists])
     }
@@ -237,8 +258,8 @@ final class FirebaseBackend: Backend {
 
     func setHolidays(_ ids: Set<String>) async throws {
         let uid = try requireUid()
-        try await db.collection("users").document(uid).collection("private").document("settings")
-            .setData(["holidays": ids.sorted()], merge: true)
+        let ref = db.collection("users").document(uid).collection("private").document("settings")
+        try await committed("setHolidays") { ref.setData(["holidays": ids.sorted()], merge: true, completion: $0) }
     }
 
     func remindersEnabled() -> AsyncStream<Bool> {
@@ -250,18 +271,21 @@ final class FirebaseBackend: Backend {
 
     func setRemindersEnabled(_ enabled: Bool) async throws {
         let uid = try requireUid()
-        try await db.collection("users").document(uid).collection("private").document("settings")
-            .setData(["notifications": ["reminders": enabled]], merge: true)
+        let ref = db.collection("users").document(uid).collection("private").document("settings")
+        try await committed("setReminders") { ref.setData(["notifications": ["reminders": enabled]], merge: true, completion: $0) }
         Telemetry.event("reminders_set", ["enabled": enabled])
     }
 
     func saveDevice(timeZone: String, locale: String, pushToken: String?) async throws {
         guard let uid else { return }
         let user = db.collection("users").document(uid)
-        try await user.collection("private").document("settings").setData(["timeZone": timeZone, "locale": locale], merge: true)
+        let settings = user.collection("private").document("settings")
+        try await committed("saveDevice") { settings.setData(["timeZone": timeZone, "locale": locale], merge: true, completion: $0) }
         if let pushToken {
-            try await user.collection("devices").document(String(pushToken.suffix(40)))
-                .setData(["token": pushToken, "platform": "ios", "locale": locale, "updatedAt": FieldValue.serverTimestamp()])
+            let device = user.collection("devices").document(String(pushToken.suffix(40)))
+            try await committed("saveDevice") {
+                device.setData(["token": pushToken, "platform": "ios", "locale": locale, "updatedAt": FieldValue.serverTimestamp()], completion: $0)
+            }
         }
     }
 
@@ -322,9 +346,10 @@ final class FirebaseBackend: Backend {
     }
 
     func renameCircle(_ circleId: String, name: String) async throws {
-        try await db.collection("circles").document(circleId).updateData([
-            "name": name.trimmingCharacters(in: .whitespacesAndNewlines), "updatedAt": FieldValue.serverTimestamp(),
-        ])
+        let ref = db.collection("circles").document(circleId)
+        try await committed("renameCircle") {
+            ref.updateData(["name": name.trimmingCharacters(in: .whitespacesAndNewlines), "updatedAt": FieldValue.serverTimestamp()], completion: $0)
+        }
     }
 
     func removeMember(_ userId: String, from circleId: String) async throws {
@@ -397,9 +422,9 @@ final class FirebaseBackend: Backend {
             data["viewerIds"] = [String]()
             data["sortKey"] = Int(Date.now.timeIntervalSince1970 * 1000)
             data["createdAt"] = FieldValue.serverTimestamp()
-            try await ref.setData(data)
+            try await committed("saveWish") { ref.setData(data, completion: $0) }
         } else {
-            try await ref.updateData(data)
+            try await committed("saveWish") { ref.updateData(data, completion: $0) }
         }
         Telemetry.event(isNew ? "wish_add" : "wish_edit", [
             "kind": draft.kind.rawValue,
@@ -414,12 +439,14 @@ final class FirebaseBackend: Backend {
     }
 
     func markReceived(_ wishId: String) async throws {
-        try await db.collection("wishes").document(wishId).updateData(["status": "received", "updatedAt": FieldValue.serverTimestamp()])
+        let ref = db.collection("wishes").document(wishId)
+        try await committed("markReceived") { ref.updateData(["status": "received", "updatedAt": FieldValue.serverTimestamp()], completion: $0) }
         Telemetry.event("wish_received")
     }
 
     func deleteWish(_ wishId: String) async throws {
-        try await db.collection("wishes").document(wishId).delete()
+        let ref = db.collection("wishes").document(wishId)
+        try await committed("deleteWish") { ref.delete(completion: $0) }
         Telemetry.event("wish_delete")
     }
 
@@ -551,16 +578,31 @@ final class FirebaseBackend: Backend {
         ]
         if occasion.id.isEmpty {
             data["viewerIds"] = [String]()
-            try await ref.setData(data)
+            try await committed("saveOccasion") { ref.setData(data, completion: $0) }
         } else {
-            try await ref.updateData(data)
+            try await committed("saveOccasion") { ref.updateData(data, completion: $0) }
         }
         Telemetry.event(occasion.id.isEmpty ? "date_add" : "date_edit", ["kind": occasion.kind.rawValue])
         return ref.documentID
     }
 
     func deleteOccasion(_ id: String) async throws {
-        try await db.collection("occasions").document(id).delete()
+        let ref = db.collection("occasions").document(id)
+        try await committed("deleteOccasion") { ref.delete(completion: $0) }
         Telemetry.event("date_delete")
+    }
+}
+
+/// Lets exactly one of several callbacks through (the server's answer or the time limit).
+private final class OnceGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if done { return false }
+        done = true
+        return true
     }
 }

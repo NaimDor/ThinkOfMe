@@ -32,6 +32,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,12 +45,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.thinkofme.core.designsystem.theme.AppRadius
@@ -241,12 +244,18 @@ fun CountdownRing(
             if (glow.value > 0f) drawCircle(colors.accent, stroke * (1.2f + 2.6f * (1f - glow.value)), tip, alpha = 0.35f * glow.value)
             drawCircle(colors.accent, stroke * 0.95f, tip)
         }
-        Column(
-            Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = ((pop.value - 0.7f) / 0.2f).coerceIn(0f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(String.format(LocalConfiguration.current.locales[0], "%d", days), style = AppTheme.type.displayMedium.copy(fontSize = AppTheme.type.displayMedium.fontSize * 0.92f), color = colors.ink)
-            Text(label, style = AppTheme.type.tab, color = colors.inkMuted)
+        // The ring has a fixed size, so its text follows the system font size only up to 1.3×
+        // (a three-digit count would run into the ring); the screen reader reads the label.
+        val density = LocalDensity.current
+        val ringDensity = if (density.fontScale > 1.3f) Density(density.density, 1.3f) else density
+        CompositionLocalProvider(LocalDensity provides ringDensity) {
+            Column(
+                Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = ((pop.value - 0.7f) / 0.2f).coerceIn(0f, 1f) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(String.format(LocalConfiguration.current.locales[0], "%d", days), style = AppTheme.type.displayMedium.copy(fontSize = AppTheme.type.displayMedium.fontSize * 0.92f), color = colors.ink)
+                Text(label, style = AppTheme.type.tab, color = colors.inkMuted, maxLines = 1)
+            }
         }
     }
 }

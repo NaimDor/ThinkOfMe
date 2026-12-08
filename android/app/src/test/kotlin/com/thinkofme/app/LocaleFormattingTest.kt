@@ -28,17 +28,17 @@ class LocaleFormattingTest {
     }
 
     @Test fun `Hebrew dates take the month prefix`() {
-        assertTrue(long(Locale("iw")), long(Locale("iw")).contains("28 בנובמבר"))
+        assertTrue(long(Locale.forLanguageTag("he")), long(Locale.forLanguageTag("he")).contains("28 בנובמבר"))
     }
 
     @Test fun `Arabic dates use the same digits as the app's counts`() {
-        val arabic = Locale("ar")
+        val arabic = Locale.forLanguageTag("ar")
         val day = String.format(arabic, "%d", 28)
         assertTrue(long(arabic), long(arabic).contains(day))
         assertTrue(short(arabic), short(arabic).contains(day))
     }
 
     @Test fun `Russian keeps the month's date form`() {
-        assertTrue(long(Locale("ru")), long(Locale("ru")).contains("28 ноября"))
+        assertTrue(long(Locale.forLanguageTag("ru")), long(Locale.forLanguageTag("ru")).contains("28 ноября"))
     }
 }

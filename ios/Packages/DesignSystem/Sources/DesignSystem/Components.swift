@@ -210,8 +210,11 @@ public struct CountdownRing: View {
             VStack(spacing: 0) {
                 Text("\(days)").font(AppFonts.display(size: 24, relativeTo: .title2)).foregroundStyle(AppColor.ink)
                     .contentTransition(.numericText())
-                Text(label).textStyle(.tab).foregroundStyle(AppColor.inkMuted)
+                Text(label).textStyle(.tab).foregroundStyle(AppColor.inkMuted).lineLimit(1)
             }
+            // The ring has a fixed size, so its text grows with Dynamic Type only so far
+            // (a three-digit count would run into the ring).
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .scaleEffect(shown ? 1 : 0.7)
             .opacity(shown ? 1 : 0)
         }

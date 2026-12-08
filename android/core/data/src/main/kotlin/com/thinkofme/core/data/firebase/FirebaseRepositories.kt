@@ -1,5 +1,6 @@
 package com.thinkofme.core.data.firebase
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -198,6 +200,20 @@ private fun DocumentReference.liveDoc(): Flow<DocumentSnapshot?> =
     snapshots().map<DocumentSnapshot, DocumentSnapshot?> { it }
         .catch { error -> Telemetry.nonFatal(error, "document ${parent.id}"); emit(null) }
 
+/**
+ * Waits for the server to confirm a write, but no longer than [WRITE_CONFIRM_MS]. Offline,
+ * Firestore applies the write to its local cache at once (every screen shows it) and sends it
+ * when the connection is back, so a save mustn't spin until then. An error the server returns
+ * in time is thrown as before; a later one is reported to Crashlytics. Reservations and writes
+ * a server call depends on right after (a new circle's invite) still wait for the server.
+ */
+private suspend fun Task<Void>.committed() {
+    val confirmed = withTimeoutOrNull(WRITE_CONFIRM_MS) { await(); true }
+    if (confirmed == null) addOnFailureListener { error -> Telemetry.nonFatal(error, "queued write") }
+}
+
+private const val WRITE_CONFIRM_MS = 5_000L
+
 // ---------- repositories ----------
 
 class FirebaseAuthRepository @Inject constructor(firebaseSession: FirebaseSession) : AuthRepository {
@@ -254,9 +270,9 @@ class FirebaseProfileRepository @Inject constructor(private val session: Firebas
         if (!exists) {
             data["createdAt"] = FieldValue.serverTimestamp()
             data["hue"] = Math.floorMod(uid.hashCode(), 8)
-            ref.set(data).await()
+            ref.set(data).committed()
         } else {
-            ref.update(data).await()
+            ref.update(data).committed()
         }
         Telemetry.event("profile_save", "first" to !exists)
     }
@@ -269,7 +285,7 @@ class FirebaseProfileRepository @Inject constructor(private val session: Firebas
     override suspend fun setHolidays(ids: Set<String>) {
         val uid = session.requireUid()
         users.document(uid).collection("private").document("settings")
-            .set(mapOf("holidays" to ids.sorted()), SetOptions.merge()).await()
+            .set(mapOf("holidays" to ids.sorted()), SetOptions.merge()).committed()
     }
 
     override fun remindersEnabled(): Flow<Boolean> = session.whenSignedIn(true) { uid ->
@@ -279,17 +295,17 @@ class FirebaseProfileRepository @Inject constructor(private val session: Firebas
     override suspend fun setRemindersEnabled(enabled: Boolean) {
         val uid = session.requireUid()
         users.document(uid).collection("private").document("settings")
-            .set(mapOf("notifications" to mapOf("reminders" to enabled)), SetOptions.merge()).await()
+            .set(mapOf("notifications" to mapOf("reminders" to enabled)), SetOptions.merge()).committed()
         Telemetry.event("reminders_set", "enabled" to enabled)
     }
 
     override suspend fun saveDeviceSettings(timeZone: String, locale: String, pushToken: String?) {
         val uid = session.uid ?: return
         users.document(uid).collection("private").document("settings")
-            .set(mapOf("timeZone" to timeZone, "locale" to locale), SetOptions.merge()).await()
+            .set(mapOf("timeZone" to timeZone, "locale" to locale), SetOptions.merge()).committed()
         if (pushToken != null) {
             users.document(uid).collection("devices").document(pushToken.takeLast(40).replace('/', '_'))
-                .set(mapOf("token" to pushToken, "platform" to "android", "locale" to locale, "updatedAt" to FieldValue.serverTimestamp())).await()
+                .set(mapOf("token" to pushToken, "platform" to "android", "locale" to locale, "updatedAt" to FieldValue.serverTimestamp())).committed()
         }
     }
 }
@@ -316,7 +332,7 @@ class FirebaseCircleRepository @Inject constructor(private val session: Firebase
     }
 
     override suspend fun rename(circleId: String, name: String) {
-        circles.document(circleId).update(mapOf("name" to name.trim(), "updatedAt" to FieldValue.serverTimestamp())).await()
+        circles.document(circleId).update(mapOf("name" to name.trim(), "updatedAt" to FieldValue.serverTimestamp())).committed()
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -410,10 +426,10 @@ class FirebaseWishRepository @Inject constructor(private val session: FirebaseSe
             fields["viewerIds"] = emptyList<String>()
             fields["sortKey"] = System.currentTimeMillis()
             fields["createdAt"] = FieldValue.serverTimestamp()
-            ref.set(fields).await()
+            ref.set(fields).committed()
         } else {
             fields.remove("status")
-            ref.update(fields).await()
+            ref.update(fields).committed()
         }
         Telemetry.event(
             if (isNew) "wish_add" else "wish_edit",
@@ -429,12 +445,12 @@ class FirebaseWishRepository @Inject constructor(private val session: FirebaseSe
     }
 
     override suspend fun markReceived(wishId: String) {
-        wishes.document(wishId).update(mapOf("status" to "received", "updatedAt" to FieldValue.serverTimestamp())).await()
+        wishes.document(wishId).update(mapOf("status" to "received", "updatedAt" to FieldValue.serverTimestamp())).committed()
         Telemetry.event("wish_received")
     }
 
     override suspend fun delete(wishId: String) {
-        wishes.document(wishId).delete().await()
+        wishes.document(wishId).delete().committed()
         Telemetry.event("wish_delete")
     }
 
@@ -551,16 +567,16 @@ class FirebaseOccasionRepository @Inject constructor(private val session: Fireba
         )
         if (occasion.id.isEmpty()) {
             data["viewerIds"] = emptyList<String>()
-            ref.set(data).await()
+            ref.set(data).committed()
         } else {
-            ref.update(data).await()
+            ref.update(data).committed()
         }
         Telemetry.event(if (occasion.id.isEmpty()) "date_add" else "date_edit", "kind" to occasion.kind.name.lowercase())
         return ref.id
     }
 
     override suspend fun delete(occasionId: String) {
-        occasions.document(occasionId).delete().await()
+        occasions.document(occasionId).delete().committed()
         Telemetry.event("date_delete")
     }
 }
