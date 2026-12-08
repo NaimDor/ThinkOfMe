@@ -279,6 +279,10 @@ struct JoinView: View {
                 Text(L("join_body", preview.inviterName, members)).textStyle(.body).foregroundStyle(AppColor.inkMuted).multilineTextAlignment(.center)
                 AppButton(L("join"), isLoading: model.joining) { Task { await model.join() } }
                 AppButton(L("action_cancel"), kind: .secondary) { dismiss() }
+                // A join that failed (e.g. no connection) says so instead of doing nothing.
+                if model.failed {
+                    Text(L("error_generic")).font(.footnote).foregroundStyle(AppColor.danger)
+                }
             } else {
                 Text(L("error_generic")).textStyle(.body).foregroundStyle(AppColor.inkMuted)
                 AppButton(L("action_back"), kind: .secondary) { dismiss() }
