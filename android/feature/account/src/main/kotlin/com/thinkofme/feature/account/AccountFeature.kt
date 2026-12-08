@@ -272,13 +272,13 @@ class SettingsViewModel @Inject constructor(
 
     fun setReminders(enabled: Boolean) {
         _state.update { it.copy(reminders = enabled) }
-        viewModelScope.launch { runCatching { profiles.setRemindersEnabled(enabled) } }
+        viewModelScope.launch { runCatching { profiles.setRemindersEnabled(enabled) }.onFailure { Telemetry.nonFatal(it, "setReminders") } }
     }
 
     fun toggleHoliday(id: String) {
         val next = _state.value.holidays.let { if (id in it) it - id else it + id }
         _state.update { it.copy(holidays = next) }
-        viewModelScope.launch { runCatching { profiles.setHolidays(next) } }
+        viewModelScope.launch { runCatching { profiles.setHolidays(next) }.onFailure { Telemetry.nonFatal(it, "setHolidays") } }
     }
 
     fun signOut() = viewModelScope.launch { auth.signOut() }

@@ -184,7 +184,9 @@ struct SettingsView: View {
                     }
                 }
                 .tint(AppColor.accent)
-                .onChange(of: reminders) { _, value in Task { try? await backend.setRemindersEnabled(value) } }
+                .onChange(of: reminders) { _, value in
+                    Task { do { try await backend.setRemindersEnabled(value) } catch { report(error, "setReminders") } }
+                }
             }
             Section {
                 ForEach(Holidays.all.sorted { ($0.nextDate(from: .now) ?? .distantFuture) < ($1.nextDate(from: .now) ?? .distantFuture) }) { holiday in
@@ -193,7 +195,7 @@ struct SettingsView: View {
                         set: { on in
                             if on { holidays.insert(holiday.id) } else { holidays.remove(holiday.id) }
                             let chosen = holidays
-                            Task { try? await backend.setHolidays(chosen) }
+                            Task { do { try await backend.setHolidays(chosen) } catch { report(error, "setHolidays") } }
                         }
                     )) {
                         VStack(alignment: .leading) {

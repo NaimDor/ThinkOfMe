@@ -35,8 +35,15 @@ final class OccasionsModel {
         }
     }
 
-    func save(_ occasion: Occasion) async { _ = try? await backend.saveOccasion(occasion) }
-    func delete(_ id: String) async { try? await backend.deleteOccasion(id) }
+    // The sheet closes at once and the list shows the change right away (Firestore applies it
+    // locally first); a failure is rare and is reported rather than lost.
+    func save(_ occasion: Occasion) async {
+        do { _ = try await backend.saveOccasion(occasion) } catch { report(error, "saveOccasion") }
+    }
+
+    func delete(_ id: String) async {
+        do { try await backend.deleteOccasion(id) } catch { report(error, "deleteOccasion") }
+    }
 }
 
 struct OccasionsView: View {

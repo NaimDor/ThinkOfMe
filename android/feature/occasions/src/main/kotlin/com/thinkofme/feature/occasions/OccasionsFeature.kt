@@ -54,6 +54,7 @@ import com.thinkofme.core.data.CircleRepository
 import com.thinkofme.core.data.ObserveOverview
 import com.thinkofme.core.data.OccasionRepository
 import com.thinkofme.core.data.ProfileRepository
+import com.thinkofme.core.data.Telemetry
 import com.thinkofme.core.data.Today
 import com.thinkofme.core.designsystem.component.AppTextField
 import com.thinkofme.core.designsystem.component.ChoiceChip
@@ -123,12 +124,14 @@ class OccasionsViewModel @Inject constructor(
         OccasionsUiState(false, ObserveOverview.upcoming(occasions, people, today()), people, circleList, session?.id, holidays)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OccasionsUiState())
 
+    // The sheet closes at once and the list shows the change right away (Firestore applies it
+    // locally first); a failure is rare and is reported rather than lost.
     fun save(occasion: Occasion) {
-        viewModelScope.launch { runCatching { repo.save(occasion) } }
+        viewModelScope.launch { runCatching { repo.save(occasion) }.onFailure { Telemetry.nonFatal(it, "saveOccasion") } }
     }
 
     fun delete(id: String) {
-        viewModelScope.launch { runCatching { repo.delete(id) } }
+        viewModelScope.launch { runCatching { repo.delete(id) }.onFailure { Telemetry.nonFatal(it, "deleteOccasion") } }
     }
 }
 
