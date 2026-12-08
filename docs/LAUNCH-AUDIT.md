@@ -27,7 +27,7 @@ Faster alternative: resubmit build 1501 as it is now. This week's fixes then shi
 ### Android: Google Play won't allow production for at least 2–3 weeks
 New personal developer accounts need **12+ testers opted in to the closed test for 14 days in
 a row** before they can apply for production. Google then reviews that application, which takes
-up to about a week. The closed test (build 1061) is live, but the tester list isn't filled yet.
+up to about a week. The closed test is live (latest build 1082, Dec 8), but the tester list isn't filled yet.
 **Add the 12+ testers today**: the 14 days only start counting then.
 Realistic plan: launch on iPhone first, and on Android when production access comes through.
 
@@ -48,7 +48,7 @@ Realistic plan: launch on iPhone first, and on Android when production access co
 | Rules: profile, claim and date fields are type-checked; a date can only be about you or someone in your circles (that person gets reminders) | backend | deployed Dec 6 |
 | New read-only workflows: **Store status** (both stores) and a website check in **Diagnose backend** | CI | ready |
 
-### Polish pass (Dec 8): in the code, ships with the next builds
+### Polish pass (Dec 8): in TestFlight build 1701 and Android closed-testing build 1082; backend and website deployed Dec 8
 
 | Fix | Where |
 |---|---|
@@ -68,27 +68,26 @@ Realistic plan: launch on iPhone first, and on Android when production access co
 | A double tap on "Create circle" could make two circles | Android (iOS closes the sheet on the first tap) |
 | When an invite link, rename, leave, reservation, "I got this" or delete failed (e.g. no connection), the button just stopped. Now "Something went wrong. Please try again." | Android (iOS already showed it) |
 | Joining from an invite that failed showed nothing | both apps |
-| Invite links show a preview card (title, description, app icon) in WhatsApp, iMessage etc.; website pages have the app icon | website: goes live with **Deploy backend** |
+| Invite links show a preview card (title, description, app icon) in WhatsApp, iMessage etc.; website pages have the app icon | website: deployed Dec 8 |
 | A notification that arrives while the app is open now also stays in Notification Center | iOS |
-| Reminder notifications say the days in each language's grammar: בעוד יומיים, بعد ٧ أيام, через 21 день, "tomorrow" (they read "2 ימים", "7 يوم", "21 дн.") | backend: goes live with **Deploy backend** |
-| When you tap "I got this", the person who bought it got "A wish you're getting was updated… take a look before you buy". Now: "A wish you're getting was received: Maya got …" | backend: goes live with **Deploy backend** |
+| Reminder notifications say the days in each language's grammar: בעוד יומיים, بعد ٧ أيام, через 21 день, "tomorrow" (they read "2 ימים", "7 يوم", "21 дн.") | backend: deployed Dec 8 |
+| When you tap "I got this", the person who bought it got "A wish you're getting was updated… take a look before you buy". Now: "A wish you're getting was received: Maya got …" | backend: deployed Dec 8 |
 
 ## 3. What you need to do
 
-1. **Resubmit iOS** (section 1).
-2. **Add 12+ testers** to Play closed testing (section 1).
-3. Add the GitHub secret `ANDROID_CERT_SHA256` =
-   `3eea96ec7e0994c4bebb4299381413cc89d6a8134a0dc14574a0aa99a7cc3f4a` (Play's signing key; the
-   deploy turns it into the `3E:EA:…` form Android expects, so either form works). Then
-   run **Deploy backend**. Invite links then open the Android app (today `assetlinks.json` is
-   empty), and the backend fixes above go live.
-4. Then run **Google Play release** (track alpha) so testers get the Android fixes.
-5. **Test on real phones**, ideally with two accounts:
+Done: iOS resubmitted (Dec 6). On Dec 8 the GitHub secret `ANDROID_CERT_SHA256` (Play's
+signing key) was added and **Deploy backend** ran. The backend fixes above are live, and
+Google's Digital Asset Links check reports the Android app as linked, so invite links open it.
+TestFlight build 1701 and Google Play closed-testing build 1082 were uploaded the same day.
+
+1. **Add 12+ testers** to Play closed testing (section 1).
+2. **Test on real phones**, ideally with two accounts:
    - Android: Google sign-in on the Play build.
    - iPhone: a push notification arrives. Reserve a gift with account B, then edit that wish
      with account A; B should get "something changed". This checks that the APNs key is set in
      Firebase, which can't be checked from here.
-   - Invite: create one on the iPhone, open the link on Android and join (after step 3).
+   - Invite: create one on the iPhone, open the link on Android and join. Android checks the
+     link file when the app is installed or updated, so use build 1082 or later from Play.
    - Type a price like `1,299` and check it shows as 1,299.
 
 ## 4. Strongly recommended before launch (settings, ~30 minutes)
