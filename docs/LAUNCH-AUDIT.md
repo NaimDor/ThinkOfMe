@@ -48,6 +48,21 @@ Realistic plan: launch on iPhone first, and on Android when production access co
 | Rules: profile, claim and date fields are type-checked; a date can only be about you or someone in your circles (that person gets reminders) | backend | deployed Dec 6 |
 | New read-only workflows: **Store status** (both stores) and a website check in **Diagnose backend** | CI | ready |
 
+### Polish pass (Dec 8): in the code, ships with the next builds
+
+| Fix | Where |
+|---|---|
+| Dates follow each language: "Saturday, November 28" in the US, the Hebrew month prefix (28 בנובמבר), and Arabic dates use the same digits as the app's counts (they were mixed). The countdown number matches too | Android (iOS already did) |
+| A product name read from a photo could be longer than a wish title allows: Android then wouldn't let you edit the title at all and Save stayed disabled. Filled-in text is clipped, and the server trims photo titles to 140 | both apps, backend |
+| Text fields stop at the length the server accepts (names, circle names, title, store, note, date title). iOS had no limits, so a long note or name made the save fail | iOS (Android had most) |
+| Saving with no connection spun forever (Firestore only confirms once online). Saves now wait up to 5 seconds, then carry on; the change shows at once and is sent when the connection is back. Reservations still wait for the server | both apps |
+| A wrapped wish without a photo showed the placeholder gift icon peeking out behind the ribbon | both apps |
+| Photos fade in instead of popping in | both apps |
+| The countdown ring's number stays inside the ring at large system text sizes | both apps |
+| After a night in the background, "12 days left", the date line and the greeting stayed a day behind until something changed | iOS (Android already refreshed) |
+| Error alerts had an English "OK" button in every language | iOS |
+| Failed date and settings saves were dropped silently; now reported to Crashlytics | both apps |
+
 ## 3. What you need to do
 
 1. **Resubmit iOS** (section 1).
