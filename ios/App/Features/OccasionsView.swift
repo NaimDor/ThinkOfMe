@@ -15,13 +15,13 @@ final class OccasionsModel {
     init(backend: any Backend) { self.backend = backend }
 
     var meId: String? { backend.currentUser?.id }
-    var upcoming: [UpcomingOccasion] { Overview.upcoming(occasions, people: people, today: .now) }
+    var upcoming: [UpcomingOccasion] { Overview.upcoming(occasions, people: people, today: AppClock.shared.now) }
 
     /// Holidays the user celebrates, with their next date, soonest first.
     var holidays: [(holiday: Holiday, date: Date)] {
         let ids = holidayChoices ?? Holidays.defaults(forLanguage: Fmt.language)
         return Holidays.all.filter { ids.contains($0.id) }
-            .compactMap { h in h.nextDate(from: .now).map { (holiday: h, date: $0) } }
+            .compactMap { h in h.nextDate(from: AppClock.shared.now).map { (holiday: h, date: $0) } }
             .sorted { $0.date < $1.date }
     }
 
@@ -94,7 +94,7 @@ struct OccasionsView: View {
                                 Text(Fmt.shortDate(item.date)).textStyle(.caption).foregroundStyle(AppColor.inkMuted)
                             }
                             Spacer()
-                            DaysChip(days: Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: item.date).day ?? 0)
+                            DaysChip(days: Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: AppClock.shared.now), to: item.date).day ?? 0)
                         }
                         .padding(.vertical, Space.s)
                         .listRowBackground(Color.clear)

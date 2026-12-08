@@ -16,7 +16,7 @@ final class HomeModel {
     init(backend: any Backend) { self.backend = backend }
 
     var overview: Overview {
-        Overview.build(me: me, people: people, visible: visible, occasions: occasions)
+        Overview.build(me: me, people: people, visible: visible, occasions: occasions, today: AppClock.shared.now)
     }
 
     var nextUpOpen: Int { max(0, overview.nextUpWishCount - claimedIds.count) }
@@ -102,8 +102,8 @@ struct HomeView: View {
     private func header(_ overview: Overview) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Fmt.longDate(.now)).textStyle(.caption).foregroundStyle(AppColor.inkMuted)
-                Text(Fmt.greeting()).textStyle(.displayLarge).foregroundStyle(AppColor.ink)
+                Text(Fmt.longDate(AppClock.shared.now)).textStyle(.caption).foregroundStyle(AppColor.inkMuted)
+                Text(Fmt.greeting(AppClock.shared.now)).textStyle(.displayLarge).foregroundStyle(AppColor.ink)
             }
             Spacer()
             Button(action: openSettings) { PersonAvatar(person: overview.me, size: 44) }

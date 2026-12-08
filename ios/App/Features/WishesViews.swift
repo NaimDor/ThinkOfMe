@@ -20,7 +20,7 @@ final class PersonModel {
 
     var isMe: Bool { backend.currentUser?.id == personId }
     var next: UpcomingOccasion? {
-        Overview.upcoming(occasions.filter { $0.celebratedId == personId }, people: people, today: .now).first
+        Overview.upcoming(occasions.filter { $0.celebratedId == personId }, people: people, today: AppClock.shared.now).first
     }
 
     func observe() async {
