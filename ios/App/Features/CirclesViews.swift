@@ -112,7 +112,7 @@ struct CirclesView: View {
         .sheet(item: $model.shareURL) { url in
             ShareSheet(items: [L("invite_message", url.absoluteString)])
         }
-        .alert(L("error_generic"), isPresented: $model.failed) { Button("OK") {} }
+        .alert(L("error_generic"), isPresented: $model.failed) {}  // iOS adds its own OK, in the user's language
         .alert(alertTitle, isPresented: Binding(get: { action != nil }, set: { if !$0 { action = nil } }), presenting: action) { action in
             switch action {
             case .rename(let circle):

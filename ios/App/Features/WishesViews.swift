@@ -165,7 +165,7 @@ struct WishDetailView: View {
         .confirmationDialog(L("delete_wish_title"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("action_delete"), role: .destructive) { Task { await model.delete(); dismiss() } }
         } message: { Text(L("delete_wish_body")) }
-        .alert(L("error_generic"), isPresented: $model.failed) { Button("OK") {} }
+        .alert(L("error_generic"), isPresented: $model.failed) {}  // iOS adds its own OK, in the user's language
     }
 
     @ToolbarContentBuilder

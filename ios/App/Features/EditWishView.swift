@@ -270,7 +270,7 @@ struct EditWishView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("action_cancel")) { dismiss() } }
             }
-            .alert(L("error_generic"), isPresented: $model.failed) { Button("OK") {} }
+            .alert(L("error_generic"), isPresented: $model.failed) {}  // iOS adds its own OK, in the user's language
             .alert(L("clear_photo_title"), isPresented: $model.askClearAfterRemove) {
                 Button(L("clear_photo_details"), role: .destructive) { withAnimation { model.clearPhotoDetails() } }
                 Button(L("keep_photo_details"), role: .cancel) {}
