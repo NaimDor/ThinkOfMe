@@ -62,6 +62,13 @@ Realistic plan: launch on iPhone first, and on Android when production access co
 | After a night in the background, "12 days left", the date line and the greeting stayed a day behind until something changed | iOS (Android already refreshed) |
 | Error alerts had an English "OK" button in every language | iOS |
 | Failed date and settings saves were dropped silently; now reported to Crashlytics | both apps |
+| After signing out, the phone kept getting that account's reminders and gift updates (on a shared phone, the next person would see who reserved what). Sign-out now takes the phone off the account first, with a spinner | both apps |
+| Photos downloaded again every time a screen came back (scrolling back, reopening a person), flashing the gift icon. They now load once, are kept in memory and on disk, and are decoded at the size shown (smoother scrolling, less memory) | iOS (Android already cached) |
+| A product photo with a transparent background showed the gift icon through it | both apps |
+| A double tap on "Create circle" could make two circles | Android (iOS closes the sheet on the first tap) |
+| A notification that arrives while the app is open now also stays in Notification Center | iOS |
+| Reminder notifications say the days in each language's grammar: בעוד יומיים, بعد ٧ أيام, через 21 день, "tomorrow" (they read "2 ימים", "7 يوم", "21 дн.") | backend: goes live with **Deploy backend** |
+| When you tap "I got this", the person who bought it got "A wish you're getting was updated… take a look before you buy". Now: "A wish you're getting was received: Maya got …" | backend: goes live with **Deploy backend** |
 
 ## 3. What you need to do
 
