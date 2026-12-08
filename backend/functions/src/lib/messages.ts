@@ -26,16 +26,16 @@ function fill(template: string, vars: Vars): string {
 
 const TEMPLATES = {
   selfUpcoming: {
-    en: { title: "Your {occasion} is in {days} days", body: "Your people will be looking soon. Add a few wishes?" },
-    he: { title: "{occasion} שלך בעוד {days} ימים", body: "האנשים שלך יציצו בקרוב. אולי תוסיפו כמה משאלות?" },
-    ar: { title: "مناسبتك ({occasion}) بعد {days} يوم", body: "سيبحث أحبّاؤك قريبًا. هل تضيف بعض الأمنيات؟" },
-    ru: { title: "{occasion} через {days} дн.", body: "Близкие скоро заглянут в ваш список. Добавите пару желаний?" },
+    en: { title: "Your {occasion} is {inDays}", body: "Your people will be looking soon. Add a few wishes?" },
+    he: { title: "{occasion} שלך {inDays}", body: "האנשים שלך יציצו בקרוב. אולי תוסיפו כמה משאלות?" },
+    ar: { title: "مناسبتك ({occasion}) {inDays}", body: "سيبحث أحبّاؤك قريبًا. هل تضيف بعض الأمنيات؟" },
+    ru: { title: "{occasion} {inDays}", body: "Близкие скоро заглянут в ваш список. Добавите пару желаний?" },
   },
   othersUpcoming: {
-    en: { title: "{name}'s {occasion} is in {days} days", body: "Take a look at the list. Some wishes are still open." },
-    he: { title: "{occasion} של {name} בעוד {days} ימים", body: "הציצו ברשימה. יש עוד משאלות פנויות." },
-    ar: { title: "{occasion} {name} بعد {days} يوم", body: "ألقِ نظرة على القائمة. ما زالت هناك أمنيات متاحة." },
-    ru: { title: "{occasion}: {name} — через {days} дн.", body: "Загляните в список — там ещё есть свободные желания." },
+    en: { title: "{name}'s {occasion} is {inDays}", body: "Take a look at the list. Some wishes are still open." },
+    he: { title: "{occasion} של {name} {inDays}", body: "הציצו ברשימה. יש עוד משאלות פנויות." },
+    ar: { title: "{occasion} {name} {inDays}", body: "ألقِ نظرة على القائمة. ما زالت هناك أمنيات متاحة." },
+    ru: { title: "{occasion}: {name} — {inDays}", body: "Загляните в список — там ещё есть свободные желания." },
   },
   othersToday: {
     en: { title: "It's {name}'s {occasion} today", body: "Send some love." },
@@ -56,22 +56,22 @@ const TEMPLATES = {
     ru: { title: "Желание, которое вы дарите, удалено", body: "{name} удалил(а) «{wish}» из списка." },
   },
   holidaySelf: {
-    en: { title: "{holiday} is in {days} days", body: "Add a few wishes so your people know what would make you smile." },
-    he: { title: "{holiday} בעוד {days} ימים", body: "הוסיפו כמה משאלות, כדי שהאנשים שלכם ידעו מה ישמח אתכם." },
-    ar: { title: "{holiday} بعد {days} يوم", body: "أضف بعض الأمنيات ليعرف أحبّاؤك ما يسعدك." },
-    ru: { title: "{holiday} — через {days} дн.", body: "Добавьте пару желаний, чтобы близкие знали, что вас порадует." },
+    en: { title: "{holiday} is {inDays}", body: "Add a few wishes so your people know what would make you smile." },
+    he: { title: "{holiday} {inDays}", body: "הוסיפו כמה משאלות, כדי שהאנשים שלכם ידעו מה ישמח אתכם." },
+    ar: { title: "{holiday} {inDays}", body: "أضف بعض الأمنيات ليعرف أحبّاؤك ما يسعدك." },
+    ru: { title: "{holiday} — {inDays}", body: "Добавьте пару желаний, чтобы близкие знали, что вас порадует." },
   },
   holidayOthers: {
-    en: { title: "{holiday} is in {days} days", body: "See what your people are wishing for." },
-    he: { title: "{holiday} בעוד {days} ימים", body: "הציצו במה שהאנשים שלכם מאחלים לעצמם." },
-    ar: { title: "{holiday} بعد {days} يوم", body: "اطّلع على ما يتمناه أحبّاؤك." },
-    ru: { title: "{holiday} — через {days} дн.", body: "Посмотрите, о чём мечтают ваши близкие." },
+    en: { title: "{holiday} is {inDays}", body: "See what your people are wishing for." },
+    he: { title: "{holiday} {inDays}", body: "הציצו במה שהאנשים שלכם מאחלים לעצמם." },
+    ar: { title: "{holiday} {inDays}", body: "اطّلع على ما يتمناه أحبّاؤك." },
+    ru: { title: "{holiday} — {inDays}", body: "Посмотрите, о чём мечтают ваши близкие." },
   },
   holidayPartner: {
-    en: { title: "{holiday} is in {days} days", body: "See what {name} is wishing for." },
-    he: { title: "{holiday} בעוד {days} ימים", body: "הציצו ברשימת המשאלות של {name}." },
-    ar: { title: "{holiday} بعد {days} يوم", body: "اطّلع على قائمة أمنيات {name}." },
-    ru: { title: "{holiday} — через {days} дн.", body: "Загляните в список желаний: {name}." },
+    en: { title: "{holiday} is {inDays}", body: "See what {name} is wishing for." },
+    he: { title: "{holiday} {inDays}", body: "הציצו ברשימת המשאלות של {name}." },
+    ar: { title: "{holiday} {inDays}", body: "اطّلع على قائمة أمنيات {name}." },
+    ru: { title: "{holiday} — {inDays}", body: "Загляните в список желаний: {name}." },
   },
 } satisfies Record<string, Record<Locale, Message>>;
 
@@ -88,7 +88,31 @@ export function occasionName(kind: string, locale: Locale): string {
   return OCCASION_NAMES[kind]?.[locale] ?? OCCASION_NAMES.custom![locale];
 }
 
+/**
+ * "in 7 days" in each language's own plural forms and digits ("tomorrow" for 1): Hebrew uses the
+ * dual (בעוד יומיים), Arabic the dual and its plural forms (بعد يومين، بعد ٧ أيام، بعد ١٤ يومًا),
+ * Russian its three forms (через 2 дня, через 5 дней, через 21 день).
+ */
+export function inDays(days: number, locale: Locale): string {
+  const n = new Intl.NumberFormat(locale).format(days);
+  const form = new Intl.PluralRules(locale).select(days);
+  switch (locale) {
+    case "he":
+      return days === 1 ? "מחר" : days === 2 ? "בעוד יומיים" : `בעוד ${n} ימים`;
+    case "ar":
+      if (days === 1) return "غدًا";
+      if (days === 2) return "بعد يومين";
+      return form === "few" ? `بعد ${n} أيام` : form === "many" ? `بعد ${n} يومًا` : `بعد ${n} يوم`;
+    case "ru":
+      if (days === 1) return "завтра";
+      return `через ${n} ${form === "one" ? "день" : form === "few" ? "дня" : "дней"}`;
+    default:
+      return days === 1 ? "tomorrow" : `in ${n} days`;
+  }
+}
+
 export function render(key: MessageKey, locale: Locale, vars: Vars = {}): Message {
   const template = TEMPLATES[key][locale];
-  return { title: fill(template.title, vars), body: fill(template.body, vars) };
+  const all: Vars = typeof vars.days === "number" ? { ...vars, inDays: inDays(vars.days, locale) } : vars;
+  return { title: fill(template.title, all), body: fill(template.body, all) };
 }

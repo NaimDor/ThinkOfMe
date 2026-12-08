@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HOLIDAYS, daysUntilHoliday, dueHolidayReminder, enabledHolidays, timeZonesAtHour } from "../../src/lib/holidays";
 import { daysUntilNext, dueReminderOffset, localNow, occurrenceIn } from "../../src/lib/dates";
 import { normalizeInviteCode, generateInviteCode } from "../../src/lib/invites";
-import { occasionName, render, resolveLocale } from "../../src/lib/messages";
+import { inDays, occasionName, render, resolveLocale } from "../../src/lib/messages";
 import { isPrivateAddress, parseProductMetadata } from "../../src/lib/unfurl";
 import { changedMembers, computeConnections, computeViewerIds, sameIds } from "../../src/lib/visibility";
 
@@ -103,6 +103,22 @@ describe("messages", () => {
     expect(render("othersUpcoming", "he", { name: "מאיה", days: 7, occasion: occasionName("birthday", "he") }).title).toBe(
       "יום ההולדת של מאיה בעוד 7 ימים",
     );
+  });
+
+  it("says how many days in each language's own plural forms", () => {
+    const ar = (n: number) => new Intl.NumberFormat("ar").format(n);
+    expect(inDays(1, "en")).toBe("tomorrow");
+    expect(inDays(21, "en")).toBe("in 21 days");
+    expect(inDays(2, "he")).toBe("בעוד יומיים");
+    expect(inDays(14, "he")).toBe("בעוד 14 ימים");
+    expect(inDays(2, "ar")).toBe("بعد يومين");
+    expect(inDays(7, "ar")).toBe(`بعد ${ar(7)} أيام`);
+    expect(inDays(14, "ar")).toBe(`بعد ${ar(14)} يومًا`);
+    expect(inDays(2, "ru")).toBe("через 2 дня");
+    expect(inDays(7, "ru")).toBe("через 7 дней");
+    expect(inDays(21, "ru")).toBe("через 21 день");
+    expect(render("selfUpcoming", "ru", { days: 30, occasion: occasionName("birthday", "ru") }).title).toBe("День рождения через 30 дней");
+    expect(render("othersUpcoming", "en", { name: "Maya", days: 1, occasion: "birthday" }).title).toBe("Maya's birthday is tomorrow");
   });
 });
 
