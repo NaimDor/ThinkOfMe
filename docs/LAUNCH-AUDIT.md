@@ -78,7 +78,8 @@ Realistic plan: launch on iPhone first, and on Android when production access co
 1. **Resubmit iOS** (section 1).
 2. **Add 12+ testers** to Play closed testing (section 1).
 3. Add the GitHub secret `ANDROID_CERT_SHA256` =
-   `3eea96ec7e0994c4bebb4299381413cc89d6a8134a0dc14574a0aa99a7cc3f4a` (Play's signing key). Then
+   `3eea96ec7e0994c4bebb4299381413cc89d6a8134a0dc14574a0aa99a7cc3f4a` (Play's signing key; the
+   deploy turns it into the `3E:EA:…` form Android expects, so either form works). Then
    run **Deploy backend**. Invite links then open the Android app (today `assetlinks.json` is
    empty), and the backend fixes above go live.
 4. Then run **Google Play release** (track alpha) so testers get the Android fixes.

@@ -62,7 +62,9 @@ jobs:
           else
             echo "::warning::APPLE_TEAM_ID not set: invite links won't open the iOS app directly."
           fi
-          fingerprints=$(printf '%s' "$ANDROID_SHA" | tr ',' '\n' | sed '/^\s*$/d; s/^\s*//; s/\s*$//; s/.*/"&"/' | paste -sd, -)
+          # Android only accepts fingerprints as uppercase pairs with colons (AB:CD:...); accept
+          # them pasted either way, e.g. lowercase without colons as Firebase shows them.
+          fingerprints=$(printf '%s' "$ANDROID_SHA" | tr ',' '\n' | tr -d ' :\t\r' | sed '/^$/d' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//; s/.*/"&"/' | paste -sd, -)
           cat > hosting/public/.well-known/assetlinks.json <<EOF
           [{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.thinkofme.app","sha256_cert_fingerprints":[${fingerprints}]}}]
           EOF
