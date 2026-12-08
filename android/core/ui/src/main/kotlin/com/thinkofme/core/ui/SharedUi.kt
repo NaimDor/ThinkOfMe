@@ -19,6 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,11 +180,17 @@ fun PersonAvatar(person: Person?, modifier: Modifier = Modifier, size: Dp = 46.d
 fun WishImage(wish: Wish, modifier: Modifier = Modifier, iconSize: Dp = 44.dp, showPlaceholder: Boolean = true) {
     // The gift glyph stands in for a missing photo; it fades away when the
     // wish is wrapped, so it never peeks out from behind the ribbon and bow.
-    val placeholderAlpha by animateFloatAsState(
+    val wrapAlpha by animateFloatAsState(
         if (showPlaceholder) 1f else 0f,
         tween(durationMillis = 360, delayMillis = if (showPlaceholder) 220 else 80),
         label = "placeholder",
     )
+    // It also gives way as the photo fades in (same timing as the crossfade), so a
+    // cut-out product shot never shows it through.
+    val photoUrl = wish.imageUrls.firstOrNull()
+    var photoShown by remember(photoUrl) { mutableStateOf(false) }
+    val photoAlpha by animateFloatAsState(if (photoShown) 0f else 1f, tween(durationMillis = 200), label = "photo")
+    val placeholderAlpha = wrapAlpha * photoAlpha
     Box(
         modifier.clip(RoundedCornerShape(AppRadius.l)).background(AppTheme.colors.surfaceMuted),
         contentAlignment = Alignment.Center,
@@ -194,8 +203,15 @@ fun WishImage(wish: Wish, modifier: Modifier = Modifier, iconSize: Dp = 44.dp, s
                 modifier = Modifier.size(iconSize),
             )
         }
-        wish.imageUrls.firstOrNull()?.let { url ->
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        photoUrl?.let { url ->
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                onSuccess = { photoShown = true },
+                onError = { photoShown = false },
+            )
         }
     }
 }

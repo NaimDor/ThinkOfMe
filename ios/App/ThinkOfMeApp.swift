@@ -16,6 +16,7 @@ struct ThinkOfMeApp: App {
 
     init() {
         AppFonts.register()
+        PhotoCache.configureDiskCache()
         // Store screenshots: launched with `-screenshots YES -screen <route>` by the UI test.
         let storeScreenshots = UserDefaults.standard.bool(forKey: "screenshots")
         let firebase = storeScreenshots ? false : AppServices.configureFirebase()
@@ -102,9 +103,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         if FirebaseApp.app() != nil { Messaging.messaging().apnsToken = deviceToken }
     }
 
-    /// Show reminders even while the app is open.
+    /// Show reminders even while the app is open, and keep them in Notification Center afterwards.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+        [.banner, .list, .sound]
     }
 
     /// A tapped notification opens the screen it is about.

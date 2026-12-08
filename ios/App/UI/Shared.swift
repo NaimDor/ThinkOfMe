@@ -96,13 +96,10 @@ struct PersonAvatar: View {
 
     var body: some View {
         if let url = person?.photoURL {
-            AsyncImage(url: url) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                AppColor.surfaceMuted
-            }
-            .frame(width: size, height: size)
-            .clipShape(.circle)
+            AppColor.surfaceMuted
+                .overlay { RemoteImage(url: url, maxPixelSize: 300) }
+                .frame(width: size, height: size)
+                .clipShape(.circle)
         } else {
             InitialAvatar(initial: person?.initial ?? "?", hueIndex: person?.hueIndex ?? 0, size: size)
         }
@@ -116,6 +113,8 @@ struct WishImage: View {
     /// False once the wish is wrapped: the glyph that stands in for a missing photo fades
     /// away so it never peeks out from behind the ribbon and bow.
     var showsPlaceholder = true
+    /// Longest side, in pixels, the photo is decoded at: enough for a grid tile by default.
+    var maxPixelSize: CGFloat = 900
 
     var body: some View {
         // The tile takes exactly the size it is given; the photo fills it as an overlay and is
@@ -131,10 +130,8 @@ struct WishImage: View {
             }
             .overlay {
                 if let url = wish.imageURLs.first {
-                    // Fades in as it arrives instead of popping in.
-                    AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
-                    }
+                    // Fades in as it arrives; after that it shows at once wherever it appears.
+                    RemoteImage(url: url, maxPixelSize: maxPixelSize)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Radius.l, style: .continuous))

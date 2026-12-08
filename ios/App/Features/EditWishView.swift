@@ -359,7 +359,8 @@ private struct PhotoRow: View {
                     }
                 }
                 ForEach(model.draft.imageURLs, id: \.self) { url in
-                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { AppColor.surfaceMuted }
+                    AppColor.surfaceMuted
+                        .overlay { RemoteImage(url: url, maxPixelSize: 400) }
                         .frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
                         .overlay(alignment: .topTrailing) {
