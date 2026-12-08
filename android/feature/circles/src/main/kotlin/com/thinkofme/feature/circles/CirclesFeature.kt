@@ -212,7 +212,7 @@ fun CirclesScreen(state: CirclesUiState, vm: CirclesViewModel, onOpenPerson: (St
 
     if (creating) {
         ModalBottomSheet(onDismissRequest = { creating = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = AppTheme.colors.canvas) {
-            CreateCircleSheet(onCreate = { name, kind -> vm.create(name, kind) { id -> creating = false; vm.invite(id, ::share) } })
+            CreateCircleSheet(busy = state.busy, onCreate = { name, kind -> vm.create(name, kind) { id -> creating = false; vm.invite(id, ::share) } })
         }
     }
     state.circles.firstOrNull { it.id == managingId }?.let { circle ->
@@ -337,7 +337,7 @@ private fun ManageCircleSheet(
 }
 
 @Composable
-private fun CreateCircleSheet(onCreate: (String, CircleKind) -> Unit) {
+private fun CreateCircleSheet(busy: Boolean, onCreate: (String, CircleKind) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf(CircleKind.PAIR) }
     Column(Modifier.padding(AppSpace.l).windowInsetsPadding(WindowInsets.navigationBars), verticalArrangement = Arrangement.spacedBy(AppSpace.m)) {
@@ -348,7 +348,11 @@ private fun CreateCircleSheet(onCreate: (String, CircleKind) -> Unit) {
         }
         AppTextField(name, { name = it.clip(TextLimits.CIRCLE_NAME) }, label = stringResource(R.string.circle_name), placeholder = stringResource(R.string.circle_name_hint),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-        PrimaryButton(stringResource(R.string.invite), { onCreate(name.trim(), kind) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank(), leadingIcon = AppIcons.Share)
+        // Busy while the circle is being made: a second tap would make a second circle.
+        PrimaryButton(
+            stringResource(R.string.invite), { onCreate(name.trim(), kind) }, Modifier.fillMaxWidth(),
+            enabled = name.isNotBlank(), loading = busy, leadingIcon = AppIcons.Share,
+        )
     }
 }
 
