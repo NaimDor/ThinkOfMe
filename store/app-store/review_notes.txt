@@ -9,4 +9,4 @@ To try the main flow:
 Invite codes: a user creates an invite in the app (Circles > create a circle > Invite) and shares the link (thinkofme.web.app/i/CODE) or its 8-character code with family or friends; entering it only joins that private circle so members see each other's wish lists. Codes are free, never sold, expire after 7 days and unlock no features or content.
 
 Account deletion: Settings > Delete account.
-Ads: small banner/native ads from Google AdMob, never full screen. Tracking permission is requested before personalised ads.
+Ads: small banner/native ads from Google AdMob, never full screen. The App Tracking Transparency prompt appears on first launch, as soon as the app is on screen (after Google's consent form in regions that require one) and before the ads SDK starts or any ad is requested. If it is dismissed by another system prompt, it is shown again the next time the app comes to the foreground.

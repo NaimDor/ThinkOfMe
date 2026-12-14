@@ -15,6 +15,8 @@ final class AdsController {
     private(set) var canShowAds = false
     private(set) var privacyOptionsRequired = false
     private var started = false
+    private var consentGathered = false
+    private var askingForTracking = false
 
     /// Google's public test units in debug builds; real units come from Info.plist in release.
     var nativeUnitID: String {
@@ -44,11 +46,28 @@ final class AdsController {
                 // Consent errors must not block the app; ads simply stay off.
             }
             privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
-            if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-                _ = await ATTrackingManager.requestTrackingAuthorization()
-            }
+            consentGathered = true
+            await askForTrackingIfNeeded()
             startIfAllowed()
         }
+    }
+
+    /// Apple's tracking prompt. iOS only shows it while the app is active and no other system
+    /// alert is up (e.g. the notification prompt); otherwise the request returns at once without
+    /// asking. So wait until the app is active, and the app asks again each time it becomes
+    /// active (ThinkOfMeApp) until the person has answered.
+    func askForTrackingIfNeeded() async {
+        guard consentGathered, !askingForTracking,
+              ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
+        askingForTracking = true
+        defer { askingForTracking = false }
+        // Give a just-launched or just-dismissed screen a moment to settle (Apple's suggestion).
+        for _ in 0..<50 where UIApplication.shared.applicationState != .active {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        try? await Task.sleep(for: .milliseconds(500))
+        guard UIApplication.shared.applicationState == .active else { return }
+        _ = await ATTrackingManager.requestTrackingAuthorization()
     }
 
     func showPrivacyOptions() {

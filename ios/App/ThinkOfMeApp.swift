@@ -13,6 +13,7 @@ struct ThinkOfMeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app: AppModel
     private let services: AppServices
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         AppFonts.register()
@@ -34,6 +35,9 @@ struct ThinkOfMeApp: App {
                 .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
                 .task { if !services.storeScreenshots { services.ads.gatherConsent() } }
                 .environment(services.ads)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, !services.storeScreenshots { Task { await services.ads.askForTrackingIfNeeded() } }
         }
     }
 }
