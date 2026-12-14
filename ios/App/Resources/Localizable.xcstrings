@@ -3519,6 +3519,64 @@
         }
       }
     },
+    "notif_prompt_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يذكّرك ThinkOfMe قبل أعياد الميلاد والمناسبات الخاصة لمن تحب، ويخبرك عندما تتغيّر هدية ستشتريها."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ThinkOfMe reminds you before the birthdays and special days of the people you love, and lets you know when a gift you're getting changes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ThinkOfMe תזכיר לכם לפני ימי הולדת ואירועים של האנשים שאתם אוהבים, ותעדכן אתכם כשמתנה שאתם קונים משתנה."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ThinkOfMe заранее напомнит о днях рождения и важных датах близких и сообщит, если подарок, который вы дарите, изменится."
+          }
+        }
+      }
+    },
+    "notif_prompt_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تفوّت أي عيد ميلاد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never miss a birthday"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מפספסים אף יום הולדת"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не пропускайте дни рождения"
+          }
+        }
+      }
+    },
     "occasion_possessive": {
       "extractionState": "manual",
       "localizations": {

@@ -185,4 +185,6 @@
     <string name="remove_member">Удалить из круга</string>
     <string name="remove_member_body">%s больше не увидит желания этого круга.</string>
     <string name="leave_circle_body">Вы перестанете видеть желания этого круга, а они — ваши.</string>
+    <string name="notif_prompt_title">Не пропускайте дни рождения</string>
+    <string name="notif_prompt_body">ThinkOfMe заранее напомнит о днях рождения и важных датах близких и сообщит, если подарок, который вы дарите, изменится.</string>
 </resources>

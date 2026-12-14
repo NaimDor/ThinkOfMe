@@ -186,4 +186,6 @@
     <string name="remove_member">Remove from circle</string>
     <string name="remove_member_body">%s won\'t see this circle\'s wishes anymore.</string>
     <string name="leave_circle_body">You\'ll stop seeing this circle\'s wishes, and they\'ll stop seeing yours.</string>
+    <string name="notif_prompt_title">Never miss a birthday</string>
+    <string name="notif_prompt_body">ThinkOfMe reminds you before the birthdays and special days of the people you love, and lets you know when a gift you\'re getting changes.</string>
 </resources>

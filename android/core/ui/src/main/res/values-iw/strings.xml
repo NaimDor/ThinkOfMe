@@ -181,4 +181,6 @@
     <string name="remove_member">הסרה מהמעגל</string>
     <string name="remove_member_body">%s לא יראו יותר את המשאלות במעגל.</string>
     <string name="leave_circle_body">לא תראו יותר את המשאלות במעגל, והם לא יראו את שלכם.</string>
+    <string name="notif_prompt_title">לא מפספסים אף יום הולדת</string>
+    <string name="notif_prompt_body">ThinkOfMe תזכיר לכם לפני ימי הולדת ואירועים של האנשים שאתם אוהבים, ותעדכן אתכם כשמתנה שאתם קונים משתנה.</string>
 </resources>

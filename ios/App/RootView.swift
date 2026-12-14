@@ -1,6 +1,7 @@
 import Core
 import DesignSystem
 import SwiftUI
+import UserNotifications
 
 enum Route: Hashable {
     case person(String)
@@ -24,6 +25,7 @@ enum SheetRoute: Identifiable {
 struct RootView: View {
     @Bindable var app: AppModel
     let services: AppServices
+    @State private var explainingNotifications = false
 
     var body: some View {
         Group {
@@ -38,12 +40,57 @@ struct RootView: View {
                     .trackScreen("onboarding")
             case .ready:
                 MainTabs(app: app, services: services)
-                    .task { await services.registerDevice(app.backend) }
+                    .task { await prepareNotifications() }
+                    .sheet(isPresented: $explainingNotifications, onDismiss: {
+                        Task { await services.registerDevice(app.backend) }
+                    }) {
+                        NotificationsExplainer { explainingNotifications = false }
+                            .presentationDetents([.height(380)])
+                            .interactiveDismissDisabled()
+                    }
             }
         }
         .animation(.easeInOut(duration: 0.3), value: app.gate)
         .task { app.start() }
         .onOpenURL { app.open($0) }
+    }
+}
+
+extension RootView {
+    /// Before iOS's own notification prompt (whose text can't be changed), say what the
+    /// notifications are for. Shown once: iOS only asks while the choice is undecided.
+    private func prepareNotifications() async {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        guard status == .notDetermined, !services.storeScreenshots else {
+            await services.registerDevice(app.backend)
+            return
+        }
+        await services.ads.waitForConsent()
+        explainingNotifications = true
+    }
+}
+
+/// One button that leads to iOS's prompt (no way around it, as App Review requires).
+struct NotificationsExplainer: View {
+    let onContinue: () -> Void
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(AppColor.onAccent)
+                .frame(width: 72, height: 72)
+                .background(AppColor.accent, in: Circle())
+                .accessibilityHidden(true)
+            Text(L("notif_prompt_title")).textStyle(.title).foregroundStyle(AppColor.ink).multilineTextAlignment(.center)
+            Text(L("notif_prompt_body")).textStyle(.body).foregroundStyle(AppColor.inkMuted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            AppButton(L("onboarding_continue"), action: onContinue)
+        }
+        .padding(Space.l)
+        .padding(.top, Space.s)
+        .screenBackground()
     }
 }
 

@@ -193,4 +193,6 @@
     <string name="remove_member">إزالة من الدائرة</string>
     <string name="remove_member_body">لن يرى %s أمنيات الدائرة بعد الآن.</string>
     <string name="leave_circle_body">لن ترى أمنيات هذه الدائرة بعد الآن، ولن يروا أمنياتك.</string>
+    <string name="notif_prompt_title">لا تفوّت أي عيد ميلاد</string>
+    <string name="notif_prompt_body">يذكّرك ThinkOfMe قبل أعياد الميلاد والمناسبات الخاصة لمن تحب، ويخبرك عندما تتغيّر هدية ستشتريها.</string>
 </resources>

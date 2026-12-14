@@ -52,6 +52,15 @@ final class AdsController {
         }
     }
 
+    /// Waits (up to 30 s) until the consent form and tracking prompt are done, so the app's own
+    /// prompts don't collide with them.
+    func waitForConsent() async {
+        for _ in 0..<150 {
+            if consentGathered && !askingForTracking { return }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
     /// Apple's tracking prompt. iOS only shows it while the app is active and no other system
     /// alert is up (e.g. the notification prompt); otherwise the request returns at once without
     /// asking. So wait until the app is active, and the app asks again each time it becomes

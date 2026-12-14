@@ -43,6 +43,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.thinkofme.core.designsystem.component.PrimaryButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import android.content.Context
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -138,12 +148,46 @@ fun ThinkOfMeApp(
     }
 }
 
+/**
+ * The first time, a short screen says what notifications are for (birthday and date reminders,
+ * gift updates) before Android's own prompt, whose text can't be changed. Later launches ask
+ * directly, as before; Android stops asking by itself after two refusals.
+ */
 @Composable
 private fun AskForNotifications() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    if (granted) return
+    val prefs = remember { context.getSharedPreferences("prompts", Context.MODE_PRIVATE) }
+    var explaining by remember { mutableStateOf(!prefs.getBoolean(EXPLAINED_NOTIFICATIONS, false)) }
+    if (explaining) {
+        val proceed = {
+            prefs.edit().putBoolean(EXPLAINED_NOTIFICATIONS, true).apply()
+            explaining = false
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        Dialog(onDismissRequest = proceed) {
+            Column(
+                Modifier.clip(RoundedCornerShape(28.dp)).background(AppTheme.colors.surface).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(72.dp).clip(CircleShape).background(AppTheme.colors.accent), contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Bell, contentDescription = null, tint = AppTheme.colors.onAccent, modifier = Modifier.size(32.dp))
+                }
+                Text(stringResource(R.string.notif_prompt_title), style = AppTheme.type.title, color = AppTheme.colors.ink, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.notif_prompt_body), style = AppTheme.type.body, color = AppTheme.colors.inkMuted, textAlign = TextAlign.Center)
+                PrimaryButton(stringResource(R.string.onboarding_continue), proceed, Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+        }
+    } else {
+        LaunchedEffect(Unit) { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
 }
+
+private const val EXPLAINED_NOTIFICATIONS = "notifications_explained"
 
 private enum class Tab(val route: Any, val icon: ImageVector, val label: Int) {
     Home(HomeRoute, AppIcons.Home, R.string.tab_home),
