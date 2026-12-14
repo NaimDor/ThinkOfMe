@@ -4,6 +4,13 @@ A review of both apps, the backend and the store setup, one week before the plan
 
 ## 1. What blocks a launch next week
 
+### iOS: second "Information Needed" (Dec 13): tracking prompt
+Apple (iPad, iPadOS 27.2.1) couldn't find the App Tracking Transparency prompt. The app asked
+at launch, before it was active, and iOS silently skipped it. Fixed in build 1801: the app now
+waits until it is active and asks again on return until answered. Build 1801 was resubmitted on
+Dec 14. Apple also wants a screen recording from a real device showing the prompt (reply in App
+Store Connect, and add it to the App Review notes).
+
 ### iOS: the App Store review is stuck (resolved Dec 6)
 **Update:** build 1601, with all the fixes below, was attached to 1.0 and resubmitted. The
 review state is now **Waiting for Review**. The submit workflow marks the returned items
