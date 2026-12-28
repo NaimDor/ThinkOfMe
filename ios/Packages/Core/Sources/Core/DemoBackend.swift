@@ -27,9 +27,31 @@ public final class DemoBackend: Backend {
         seed(today: today, content: DemoContent(language: language))
         if storeScenario {
             claimList.append(Claim(wishId: "w4", wishOwnerId: "maya", claimerId: meId, claimerName: peopleById[meId]?.displayName ?? ""))
+            // Real photos on the wishes, as people's lists have them (otherwise every tile is a
+            // grey placeholder). Unsplash photos, free to use under the Unsplash License.
+            for index in wishList.indices {
+                if let photo = Self.storePhotos[wishList[index].id] {
+                    wishList[index].imageURLs = [URL(string: "https://unsplash.com/photos/\(photo)/download?force=true&w=800")!]
+                }
+            }
         }
         if signedIn { user = SessionUser(id: meId, displayName: peopleById[meId]?.displayName ?? "Dana", email: nil) }
     }
+
+    /// Unsplash photo ids for the store-screenshot wishes.
+    private static let storePhotos: [String: String] = [
+        "w1": "wigPlmzSU6A",  // headphones
+        "w2": "Y8QTLw6AphU",  // pottery wheel
+        "w3": "qCstHaOSrqU",  // open cookbook
+        "w4": "md7mo1noGis",  // scarf
+        "w5": "sYgzIZKxqyA",  // socks
+        "w6": "KMBqI30QT24",  // potted plant
+        "w7": "nwfuaYecNUs",  // camera
+        "w8": "v9s8mxCNGOM",  // climbing wall
+        "w9": "vhosALvpkTM",  // bed linen
+        "w10": "F0XGFD9Z1Uk", // pour-over coffee
+        "w11": "aqdQyt580zY", // cabin with a fireplace
+    ]
 
     private func seed(today: Date, content c: DemoContent) {
         let calendar = Calendar.current

@@ -117,7 +117,8 @@ struct MainTabs: View {
                         openPerson: { homePath.append(Route.person($0)) },
                         openSettings: { homePath.append(Route.settings) },
                         createCircle: { tab = .circles },
-                        isDemo: backend.isDemo
+                        // The store screenshots show the app as people use it, without the demo-mode note.
+                        isDemo: backend.isDemo && !services.storeScreenshots
                     )
                     .trackScreen("home")
                     .toolbar { addButton }
