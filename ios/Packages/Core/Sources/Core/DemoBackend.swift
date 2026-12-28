@@ -31,26 +31,27 @@ public final class DemoBackend: Backend {
             // grey placeholder). Unsplash photos, free to use under the Unsplash License.
             for index in wishList.indices {
                 if let photo = Self.storePhotos[wishList[index].id] {
-                    wishList[index].imageURLs = [URL(string: "https://unsplash.com/photos/\(photo)/download?force=true&w=800")!]
+                    wishList[index].imageURLs = [URL(string: "https://images.unsplash.com/photo-\(photo)?w=800&h=800&fit=crop&q=80&fm=jpg")!]
                 }
             }
         }
         if signedIn { user = SessionUser(id: meId, displayName: peopleById[meId]?.displayName ?? "Dana", email: nil) }
     }
 
-    /// Unsplash photo ids for the store-screenshot wishes.
+    /// Unsplash photos (images.unsplash.com ids) for the store-screenshot wishes. Linked straight
+    /// to the image host: the unsplash.com download links didn't load in the simulator.
     private static let storePhotos: [String: String] = [
-        "w1": "wigPlmzSU6A",  // headphones
-        "w2": "Y8QTLw6AphU",  // pottery wheel
-        "w3": "qCstHaOSrqU",  // open cookbook
-        "w4": "md7mo1noGis",  // scarf
-        "w5": "sYgzIZKxqyA",  // socks
-        "w6": "KMBqI30QT24",  // potted plant
-        "w7": "nwfuaYecNUs",  // camera
-        "w8": "v9s8mxCNGOM",  // climbing wall
-        "w9": "vhosALvpkTM",  // bed linen
-        "w10": "F0XGFD9Z1Uk", // pour-over coffee
-        "w11": "aqdQyt580zY", // cabin with a fireplace
+        "w1": "1553774661-0651f14b2da4",  // headphones
+        "w2": "1760018861921-43af85ea6c4f", // hands at a pottery wheel
+        "w3": "1720694025145-6f05b62fa334", // open cookbook on a counter
+        "w4": "1495603762254-9bf6109db284", // scarf
+        "w5": "1589895794280-06039f81d1f6", // socks
+        "w6": "1753967825586-e9af49bcfac6", // plant in a ceramic pot
+        "w7": "1483006117034-88fb35988047", // camera
+        "w8": "1794209618733-2749939c3762", // climbing gym
+        "w9": "1613940512699-fc9150817bb2", // bed linen
+        "w10": "1759259639356-7c6e74eed1ec", // pour-over coffee
+        "w11": "1768488314310-3742b3c75579", // cabin living room with a fireplace
     ]
 
     private func seed(today: Date, content c: DemoContent) {
