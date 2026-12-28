@@ -41,10 +41,10 @@ public final class DemoBackend: Backend {
     /// Unsplash photos (images.unsplash.com ids) for the store-screenshot wishes. Linked straight
     /// to the image host: the unsplash.com download links didn't load in the simulator.
     private static let storePhotos: [String: String] = [
-        "w1": "1553774661-0651f14b2da4",  // headphones
+        "w1": "1528017486352-b49206ec821b", // headphones on a pillow (no maker logo in the tags)
         "w2": "1760018861921-43af85ea6c4f", // hands at a pottery wheel
         "w3": "1720694025145-6f05b62fa334", // open cookbook on a counter
-        "w4": "1495603762254-9bf6109db284", // scarf
+        "w4": "1524404886881-0beaa13c7b78", // silk fabrics in a basket
         "w5": "1589895794280-06039f81d1f6", // socks
         "w6": "1753967825586-e9af49bcfac6", // plant in a ceramic pot
         "w7": "1483006117034-88fb35988047", // camera
