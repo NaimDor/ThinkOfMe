@@ -199,6 +199,8 @@ enum class FillSource { PHOTO, LINK }
 data class EditWishUiState(
     val draft: WishDraft = WishDraft(),
     val circles: List<Circle> = emptyList(),
+    /** The first list of circles has arrived. */
+    val circlesLoaded: Boolean = false,
     val isNew: Boolean = true,
     val unfurling: Boolean = false,
     val unfurlFailed: Boolean = false,
@@ -217,6 +219,8 @@ data class EditWishUiState(
     /** A web search that should find the photographed product, when no link is known. */
     val photoSearchQuery: String? = null,
     val saving: Boolean = false,
+    /** A new wish asks who should see it after Save is tapped, before anything is written. */
+    val askingCircles: Boolean = false,
     val saved: Boolean = false,
     val error: Boolean = false,
 )
@@ -238,7 +242,7 @@ class EditWishViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             circles.circles().collect { list ->
-                _state.update { it.copy(circles = list) }
+                _state.update { it.copy(circles = list, circlesLoaded = true) }
             }
         }
         route.wishId?.let { id ->
@@ -382,6 +386,26 @@ class EditWishViewModel @Inject constructor(
     }
 
     fun keepPhotoDetails() = _state.update { it.copy(askClearAfterRemove = false) }
+
+    /**
+     * Save button on the form. A new wish picks its circles in a prompt first; without any
+     * circles there is nothing to pick, so it saves straight away (all circles, as before).
+     */
+    fun saveTapped() {
+        val s = _state.value
+        if (!s.draft.isValid || s.saving || s.unfurling || s.readingPhoto) return
+        if (s.isNew && (!s.circlesLoaded || s.circles.isNotEmpty())) {
+            _state.update { it.copy(askingCircles = true, error = false) }
+        } else {
+            save()
+        }
+    }
+
+    /** The circles prompt was closed without saving: back to the form, nothing written. */
+    fun dismissCirclesPrompt() {
+        if (_state.value.saving) return
+        _state.update { it.copy(askingCircles = false) }
+    }
 
     fun save() {
         val s = _state.value

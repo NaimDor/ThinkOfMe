@@ -120,6 +120,8 @@
     <string name="visible_all">All my circles</string>
     <string name="visible_to">Who can see it</string>
     <string name="visible_to_none">Only you, for now. Pick at least one circle to share it.</string>
+    <string name="visible_prompt_title">Who should see this wish?</string>
+    <string name="visible_prompt_body">Pick the circles to share it with. You can change it later.</string>
     <string name="how_much">How much do you want it?</string>
 
     <!-- Circles -->

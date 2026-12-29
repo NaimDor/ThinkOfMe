@@ -120,6 +120,8 @@
     <string name="visible_all">Все мои круги</string>
     <string name="visible_to">Кто видит</string>
     <string name="visible_to_none">Пока только вы. Выберите хотя бы один круг.</string>
+    <string name="visible_prompt_title">Кто увидит это желание?</string>
+    <string name="visible_prompt_body">Выберите круги, с которыми поделиться. Это можно изменить позже.</string>
     <string name="how_much">Насколько хочется?</string>
 
     <string name="circles_title">Круги</string>

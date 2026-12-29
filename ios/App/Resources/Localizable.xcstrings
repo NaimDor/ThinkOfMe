@@ -4838,6 +4838,64 @@
         }
       }
     },
+    "visible_prompt_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر الدوائر التي تريد مشاركتها معها. يمكنك تغيير ذلك لاحقًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick the circles to share it with. You can change it later."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו עם אילו מעגלים לשתף. אפשר לשנות את זה אחר כך."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите круги, с которыми поделиться. Это можно изменить позже."
+          }
+        }
+      }
+    },
+    "visible_prompt_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من يمكنه رؤية هذه الأمنية؟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who should see this wish?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מי יראה את המשאלה?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кто увидит это желание?"
+          }
+        }
+      }
+    },
     "visible_to": {
       "extractionState": "manual",
       "localizations": {
