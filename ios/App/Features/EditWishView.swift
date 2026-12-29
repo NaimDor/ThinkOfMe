@@ -34,6 +34,10 @@ final class EditWishModel {
     /// A web search that should find the photographed product, when no link is known.
     private(set) var photoSearchQuery: String?
     private(set) var circles: [GiftCircle] = []
+    /// The first list of circles has arrived.
+    private(set) var circlesLoaded = false
+    /// A new wish asks who should see it after Save is tapped, before anything is written.
+    var askingCircles = false
     private(set) var unfurling = false
     private(set) var unfurlFailed = false
     private(set) var saving = false
@@ -53,8 +57,16 @@ final class EditWishModel {
         } else if !draft.url.isEmpty {
             await unfurl()
         }
-        for await value in backend.circles() { circles = value }
+        for await value in backend.circles() {
+            circles = value
+            circlesLoaded = true
+        }
     }
+
+    /// A new wish picks its circles in a prompt after Save, not in the form.
+    /// Without any circles there is nothing to pick, so it saves straight away (visible to all
+    /// circles, as before, so circles made later see it).
+    var asksCirclesOnSave: Bool { isNew && (!circlesLoaded || !circles.isEmpty) }
 
     /// Fill title, photos and price from the link. Fields the user typed win.
     /// Typing or pasting a link reads it automatically once it looks like a whole address.
@@ -236,29 +248,20 @@ struct EditWishView: View {
                             }
                         }
                     }
-                    section(L("visible_to")) {
-                        FlowLayout(spacing: Space.xs) {
-                            ChoiceChip(L("visible_all"), systemImage: "person.2", isSelected: model.draft.visibleCircleIds.contains(allCircles)) {
-                                model.draft.toggleCircle(allCircles)
-                            }
-                            ForEach(model.circles) { circle in
-                                ChoiceChip(circle.name, systemImage: circle.kind == .pair ? "heart" : "person.3",
-                                           isSelected: model.draft.visibleCircleIds.contains(circle.id)) {
-                                    model.draft.toggleCircle(circle.id)
-                                }
-                            }
-                        }
-                        if model.draft.visibleCircleIds.isEmpty {
-                            Label(L("visible_to_none"), systemImage: "lock").textStyle(.caption).foregroundStyle(AppColor.inkMuted)
-                        }
+                    if !model.isNew {
+                        section(L("visible_to")) { CirclePicker(model: model) }
                     }
                 }
                 .padding(Space.l)
             }
             .screenBackground()
             .safeAreaInset(edge: .bottom) {
-                AppButton(L("action_save"), isLoading: model.saving) {
-                    Task { if await model.save() { dismiss() } }
+                AppButton(L("action_save"), isLoading: model.saving && !model.askingCircles) {
+                    if model.asksCirclesOnSave {
+                        model.askingCircles = true
+                    } else {
+                        Task { if await model.save() { dismiss() } }
+                    }
                 }
                 .disabled(!model.draft.isValid || model.gathering)
                 .padding(.horizontal, Space.l)
@@ -270,7 +273,17 @@ struct EditWishView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("action_cancel")) { dismiss() } }
             }
-            .alert(L("error_generic"), isPresented: $model.failed) {}  // iOS adds its own OK, in the user's language
+            // While the circles prompt is up, it shows the error itself.
+            .alert(L("error_generic"), isPresented: Binding(get: { model.failed && !model.askingCircles }, set: { model.failed = $0 })) {}  // iOS adds its own OK, in the user's language
+            .sheet(isPresented: $model.askingCircles) {
+                // Closing the prompt without saving goes back to the form; nothing is written or shared.
+                CirclesPrompt(model: model) {
+                    Task { if await model.save() { model.askingCircles = false; dismiss() } }
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .interactiveDismissDisabled(model.saving)
+            }
             .alert(L("clear_photo_title"), isPresented: $model.askClearAfterRemove) {
                 Button(L("clear_photo_details"), role: .destructive) { withAnimation { model.clearPhotoDetails() } }
                 Button(L("keep_photo_details"), role: .cancel) {}
@@ -286,6 +299,59 @@ struct EditWishView: View {
             Text(title).textStyle(.caption).fontWeight(.semibold).foregroundStyle(AppColor.inkMuted)
             content()
         }
+    }
+}
+
+/// "All my circles" and each circle as chips, with a note when the wish is private.
+private struct CirclePicker: View {
+    @Bindable var model: EditWishModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            FlowLayout(spacing: Space.xs) {
+                ChoiceChip(L("visible_all"), systemImage: "person.2", isSelected: model.draft.visibleCircleIds.contains(allCircles)) {
+                    model.draft.toggleCircle(allCircles)
+                }
+                ForEach(model.circles) { circle in
+                    ChoiceChip(circle.name, systemImage: circle.kind == .pair ? "heart" : "person.3",
+                               isSelected: model.draft.visibleCircleIds.contains(circle.id)) {
+                        model.draft.toggleCircle(circle.id)
+                    }
+                }
+            }
+            if model.draft.visibleCircleIds.isEmpty {
+                Label(L("visible_to_none"), systemImage: "lock").textStyle(.caption).foregroundStyle(AppColor.inkMuted)
+            }
+        }
+    }
+}
+
+/// Asked after Save on a new wish: who should see it. Saving here writes the wish.
+private struct CirclesPrompt: View {
+    @Bindable var model: EditWishModel
+    let save: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.m) {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text(L("visible_prompt_title")).textStyle(.title).foregroundStyle(AppColor.ink)
+                    Text(L("visible_prompt_body")).textStyle(.callout).foregroundStyle(AppColor.inkMuted)
+                }
+                CirclePicker(model: model)
+            }
+            .padding(Space.l)
+            .padding(.top, Space.s)
+        }
+        .screenBackground()
+        .safeAreaInset(edge: .bottom) {
+            AppButton(L("action_save"), isLoading: model.saving, action: save)
+                .disabled(model.saving)
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.s)
+                .background(AppColor.canvas)
+        }
+        .alert(L("error_generic"), isPresented: $model.failed) {}  // iOS adds its own OK, in the user's language
     }
 }
 

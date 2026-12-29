@@ -126,6 +126,8 @@
     <string name="visible_all">كل دوائري</string>
     <string name="visible_to">من يمكنه رؤيتها</string>
     <string name="visible_to_none">أنت فقط حاليًا. اختر دائرة واحدة على الأقل لمشاركتها.</string>
+    <string name="visible_prompt_title">من يمكنه رؤية هذه الأمنية؟</string>
+    <string name="visible_prompt_body">اختر الدوائر التي تريد مشاركتها معها. يمكنك تغيير ذلك لاحقًا.</string>
     <string name="how_much">كم تتمنى الحصول عليها؟</string>
 
     <string name="circles_title">الدوائر</string>

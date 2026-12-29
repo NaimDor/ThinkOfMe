@@ -24,6 +24,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +63,7 @@ import com.thinkofme.core.model.clip
 import com.thinkofme.core.ui.R
 import com.thinkofme.core.ui.priorityLabel
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () -> Unit) {
     val draft = state.draft
@@ -183,29 +186,60 @@ fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () ->
                     }
                 }
 
-                Section(stringResource(R.string.visible_to)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpace.xs), verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
-                        ChoiceChip(stringResource(R.string.visible_all), ALL_CIRCLES in draft.visibleCircleIds, { vm.toggleCircle(ALL_CIRCLES) }, icon = AppIcons.People)
-                        state.circles.forEach { circle ->
-                            ChoiceChip(
-                                circle.name,
-                                circle.id in draft.visibleCircleIds,
-                                { vm.toggleCircle(circle.id) },
-                                icon = if (circle.kind == CircleKind.PAIR) AppIcons.Heart else AppIcons.People,
-                            )
-                        }
-                    }
-                    if (draft.visibleCircleIds.isEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(AppIcons.Lock, null, tint = AppTheme.colors.inkMuted, modifier = Modifier.size(14.dp))
-                            Text(stringResource(R.string.visible_to_none), style = AppTheme.type.caption, color = AppTheme.colors.inkMuted)
-                        }
-                    }
+                if (!state.isNew) {
+                    Section(stringResource(R.string.visible_to)) { CirclePicker(state, vm) }
                 }
             }
             Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = AppSpace.l, vertical = AppSpace.m)) {
                 if (state.error) Text(stringResource(R.string.error_generic), style = AppTheme.type.caption, color = AppTheme.colors.danger, modifier = Modifier.padding(bottom = AppSpace.xs))
-                PrimaryButton(stringResource(R.string.action_save), vm::save, Modifier.fillMaxWidth(), enabled = draft.isValid && !gathering, loading = state.saving)
+                PrimaryButton(stringResource(R.string.action_save), vm::saveTapped, Modifier.fillMaxWidth(), enabled = draft.isValid && !gathering, loading = state.saving && !state.askingCircles)
+            }
+        }
+    }
+    if (state.askingCircles) {
+        // Closing the prompt without saving goes back to the form; nothing is written or shared.
+        ModalBottomSheet(
+            onDismissRequest = vm::dismissCirclesPrompt,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !state.saving }),
+            containerColor = AppTheme.colors.canvas,
+        ) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = AppSpace.l).padding(bottom = AppSpace.l).windowInsetsPadding(WindowInsets.navigationBars),
+                verticalArrangement = Arrangement.spacedBy(AppSpace.m),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
+                    Text(stringResource(R.string.visible_prompt_title), style = AppTheme.type.title, color = AppTheme.colors.ink)
+                    Text(stringResource(R.string.visible_prompt_body), style = AppTheme.type.callout, color = AppTheme.colors.inkMuted)
+                }
+                CirclePicker(state, vm)
+                if (state.error) Text(stringResource(R.string.error_generic), style = AppTheme.type.caption, color = AppTheme.colors.danger)
+                PrimaryButton(stringResource(R.string.action_save), vm::save, Modifier.fillMaxWidth(), enabled = !state.saving, loading = state.saving)
+            }
+        }
+    }
+}
+
+/** "All my circles" and each circle as chips, with a note when the wish is private. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CirclePicker(state: EditWishUiState, vm: EditWishViewModel) {
+    val draft = state.draft
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpace.xs), verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
+            ChoiceChip(stringResource(R.string.visible_all), ALL_CIRCLES in draft.visibleCircleIds, { vm.toggleCircle(ALL_CIRCLES) }, icon = AppIcons.People)
+            state.circles.forEach { circle ->
+                ChoiceChip(
+                    circle.name,
+                    circle.id in draft.visibleCircleIds,
+                    { vm.toggleCircle(circle.id) },
+                    icon = if (circle.kind == CircleKind.PAIR) AppIcons.Heart else AppIcons.People,
+                )
+            }
+        }
+        if (draft.visibleCircleIds.isEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(AppIcons.Lock, null, tint = AppTheme.colors.inkMuted, modifier = Modifier.size(14.dp))
+                Text(stringResource(R.string.visible_to_none), style = AppTheme.type.caption, color = AppTheme.colors.inkMuted)
             }
         }
     }

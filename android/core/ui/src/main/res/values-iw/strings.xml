@@ -117,6 +117,8 @@
     <string name="visible_all">כל המעגלים שלי</string>
     <string name="visible_to">מי יכול לראות</string>
     <string name="visible_to_none">כרגע רק אתם. בחרו לפחות מעגל אחד כדי לשתף.</string>
+    <string name="visible_prompt_title">מי יראה את המשאלה?</string>
+    <string name="visible_prompt_body">בחרו עם אילו מעגלים לשתף. אפשר לשנות את זה אחר כך.</string>
     <string name="how_much">כמה אתם רוצים את זה?</string>
 
     <string name="circles_title">מעגלים</string>
