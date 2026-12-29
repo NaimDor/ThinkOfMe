@@ -144,6 +144,8 @@ def main() -> int:
                 "promotionalText": read(locale, "promotional_text"),
                 "supportUrl": config["support_url"],
                 "marketingUrl": config["marketing_url"],
+                # Apple takes "What's New" only on updates, not on an app's first version.
+                **({"whatsNew": read(locale, "whats_new")} if (ROOT / "metadata" / locale / "whats_new.txt").exists() else {}),
             },
         )
     step("Description, keywords, promotional text and URLs filled in")
