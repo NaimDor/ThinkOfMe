@@ -100,21 +100,26 @@ def main() -> int:
 
     # App information: categories, then name, subtitle and privacy policy per language.
     infos = call("GET", f"/v1/apps/{app}/appInfos")["data"]
-    info = next((i for i in infos if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE")), infos[0])
-    call("PATCH", f"/v1/appInfos/{info['id']}", {"data": {
-        "type": "appInfos", "id": info["id"],
-        "relationships": {
-            "primaryCategory": {"data": {"type": "appCategories", "id": config["primary_category"]}},
-            "secondaryCategory": {"data": {"type": "appCategories", "id": config["secondary_category"]}},
-        },
-    }})
-    step(f"Categories: {config['primary_category']}, {config['secondary_category']}")
-    for locale in locales:
-        upsert_localization(
-            f"/v1/appInfos/{info['id']}/appInfoLocalizations", "appInfoLocalizations", ("appInfo", "appInfos", info["id"]), locale,
-            {"name": read(locale, "name"), "subtitle": read(locale, "subtitle"), "privacyPolicyUrl": config["privacy_url"]},
-        )
-    step(f"Name and subtitle in {', '.join(locales)}")
+    info = next((i for i in infos if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE")), None)
+    if info is None:
+        # Only the live app information exists (Apple adds an editable one with a new version),
+        # and Apple refuses changes to it: leave name, subtitle and categories as they are.
+        step("App information is live: name, subtitle and categories left as they are")
+    else:
+        call("PATCH", f"/v1/appInfos/{info['id']}", {"data": {
+            "type": "appInfos", "id": info["id"],
+            "relationships": {
+                "primaryCategory": {"data": {"type": "appCategories", "id": config["primary_category"]}},
+                "secondaryCategory": {"data": {"type": "appCategories", "id": config["secondary_category"]}},
+            },
+        }})
+        step(f"Categories: {config['primary_category']}, {config['secondary_category']}")
+        for locale in locales:
+            upsert_localization(
+                f"/v1/appInfos/{info['id']}/appInfoLocalizations", "appInfoLocalizations", ("appInfo", "appInfos", info["id"]), locale,
+                {"name": read(locale, "name"), "subtitle": read(locale, "subtitle"), "privacyPolicyUrl": config["privacy_url"]},
+            )
+        step(f"Name and subtitle in {', '.join(locales)}")
 
     # The version being prepared.
     versions = call("GET", f"/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=20")["data"]
@@ -144,6 +149,8 @@ def main() -> int:
                 "promotionalText": read(locale, "promotional_text"),
                 "supportUrl": config["support_url"],
                 "marketingUrl": config["marketing_url"],
+                # Apple takes "What's New" only on updates, not on an app's first version.
+                **({"whatsNew": read(locale, "whats_new")} if (ROOT / "metadata" / locale / "whats_new.txt").exists() else {}),
             },
         )
     step("Description, keywords, promotional text and URLs filled in")
