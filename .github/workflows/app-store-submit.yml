@@ -7,12 +7,12 @@ on:
     inputs:
       version:
         description: Version to submit
-        default: "1.0.1"
+        default: "1.0.2"
       exclude:
         description: Countries to keep the app out of (territory codes; CHN = mainland China)
         default: "CHN"
       confirm:
-        description: Type SUBMIT to send it to Apple, or CANCEL to take it out of review
+        description: Type SUBMIT to send it to Apple
         default: ""
 
 permissions:
@@ -35,21 +35,3 @@ jobs:
         run: |
           pip install --quiet "pyjwt[crypto]==2.10.1" "requests==2.32.5"
           python3 scripts/app_store_submit.py
-
-  cancel:
-    # Like "Remove from Review": only the submission that holds this version, so a new build
-    # or new screenshots can go on it. Other submissions (e.g. a product page test) stay.
-    if: ${{ inputs.confirm == 'CANCEL' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Remove from review
-        env:
-          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
-          BUNDLE_ID: com.thinkofme.app
-          VERSION: ${{ inputs.version }}
-        run: |
-          pip install --quiet "pyjwt[crypto]==2.10.1" "requests==2.32.5"
-          python3 scripts/app_store_cancel_review.py

@@ -17,7 +17,7 @@ on:
         default: true
       version:
         description: App Store version to prepare (created if no version is editable)
-        default: "1.0.1"
+        default: "1.0.2"
       build:
         description: Build number to attach (empty = newest processed build of this version)
         default: ""
