@@ -202,6 +202,9 @@ struct EditWishView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
+                    // The title comes first; a link below it can still fill it in.
+                    AppTextField(L("field_title"), text: $model.draft.title, isLoading: model.gathering)
+                        .characterLimit(TextLimits.wishTitle, text: $model.draft.title)
                     AppTextField(L("field_link"), text: $model.draft.url, placeholder: L("field_link_hint"), isLoading: model.gathering)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -229,8 +232,6 @@ struct EditWishView: View {
                         ChoiceChip(L("field_kind_idea"), systemImage: "sparkle", isSelected: model.draft.kind == .idea) { model.draft.kind = .idea }
                     }
 
-                    AppTextField(L("field_title"), text: $model.draft.title, isLoading: model.gathering)
-                        .characterLimit(TextLimits.wishTitle, text: $model.draft.title)
                     if model.draft.kind == .product {
                         HStack(alignment: .top, spacing: Space.s) {
                             AppTextField(L("field_price"), text: $model.draft.priceText, isLoading: model.gathering).keyboardType(.decimalPad)
