@@ -21,6 +21,9 @@ on:
       build:
         description: Build number to attach (empty = newest processed build of this version)
         default: ""
+      screenshots_run:
+        description: Upload the framed screenshots of this earlier run instead (its run id; leave screenshots off)
+        default: ""
       creative:
         description: Draw and place the header and search results art (store/app-store/creative)
         type: boolean
@@ -28,6 +31,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # to download the screenshots of an earlier run
 
 jobs:
   capture:
@@ -110,6 +114,13 @@ jobs:
         with:
           name: app-store-screenshots
           path: app-store-screenshots
+      - uses: actions/download-artifact@v5
+        if: ${{ !inputs.screenshots && inputs.screenshots_run != '' }}
+        with:
+          name: app-store-screenshots
+          path: app-store-screenshots
+          run-id: ${{ inputs.screenshots_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Push listing to App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
