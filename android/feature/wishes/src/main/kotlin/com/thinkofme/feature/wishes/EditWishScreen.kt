@@ -81,6 +81,14 @@ fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () ->
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = AppSpace.l, vertical = AppSpace.s),
                 verticalArrangement = Arrangement.spacedBy(AppSpace.l),
             ) {
+                // The title comes first; a link below it can still fill it in.
+                AppTextField(
+                    value = draft.title,
+                    onValueChange = { vm.update { copy(title = it.clip(TextLimits.WISH_TITLE)) } },
+                    label = stringResource(R.string.field_title),
+                    loading = gathering,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                )
                 AppTextField(
                     value = draft.url,
                     onValueChange = vm::onUrlChanged,
@@ -140,13 +148,6 @@ fun EditWishScreen(state: EditWishUiState, vm: EditWishViewModel, onClose: () ->
                     ChoiceChip(stringResource(R.string.field_kind_idea), draft.kind == WishKind.IDEA, { vm.update { copy(kind = WishKind.IDEA) } }, icon = AppIcons.Idea)
                 }
 
-                AppTextField(
-                    value = draft.title,
-                    onValueChange = { vm.update { copy(title = it.clip(TextLimits.WISH_TITLE)) } },
-                    label = stringResource(R.string.field_title),
-                    loading = gathering,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                )
                 if (draft.kind == WishKind.PRODUCT) {
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpace.s)) {
                         AppTextField(
